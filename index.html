@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Meghna-Sat 1 Close-Approach Monitor</title>
+<style>
+  :root {
+    --bg: #070b16;
+    --panel: #0d1424;
+    --panel-2: #111a2e;
+    --line: #1e2c4a;
+    --text: #e8eefc;
+    --muted: #8fa0c4;
+    --accent: #4fd1ff;
+    --green: #2fe08b;
+    --amber: #ffb545;
+    --red: #ff5d6c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #14244a 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 28px 18px 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header.top {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    justify-content: space-between; margin-bottom: 22px;
+  }
+  .brand h1 {
+    font-size: 26px; letter-spacing: .5px;
+    background: linear-gradient(90deg, #4fd1ff, #8ab6ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .badge {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--panel);
+  }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: flex; justify-content: space-between;
+    font-size: 12.5px; color: var(--muted); margin-bottom: 5px;
+  }
+  .field label span { color: #5f719b; }
+  .field input, .field select {
+    width: 100%; background: #0a1120; color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 11px; font-size: 14px; font-family: inherit;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btns { display: flex; gap: 10px; margin-top: 6px; }
+  button {
+    flex: 1; cursor: pointer; font-family: inherit; font-weight: 600;
+    border: none; border-radius: 10px; padding: 12px; font-size: 14px;
+    transition: transform .08s, filter .15s;
+  }
+  button:active { transform: scale(.98); }
+  .btn-primary { background: linear-gradient(90deg, #2ea8ff, #4fd1ff); color: #06121f; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); flex: 0 0 auto; }
+  .btn-ghost:hover { color: var(--text); border-color: #2f4470; }
+
+  /* Output */
+  .verdict {
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    border: 1px solid var(--line); background: var(--panel);
+    transition: all .3s;
+  }
+  .verdict .tag {
+    display: inline-block; font-size: 12px; font-weight: 700;
+    letter-spacing: 1.5px; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .verdict h3 { font-size: 24px; margin-bottom: 8px; }
+  .verdict p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .verdict.green { border-color: rgba(47,224,139,.45); background: linear-gradient(180deg, rgba(47,224,139,.08), var(--panel)); }
+  .verdict.green .tag { background: rgba(47,224,139,.15); color: var(--green); }
+  .verdict.amber { border-color: rgba(255,181,69,.45); background: linear-gradient(180deg, rgba(255,181,69,.08), var(--panel)); }
+  .verdict.amber .tag { background: rgba(255,181,69,.15); color: var(--amber); }
+  .verdict.red { border-color: rgba(255,93,108,.45); background: linear-gradient(180deg, rgba(255,93,108,.08), var(--panel)); }
+  .verdict.red .tag { background: rgba(255,93,108,.15); color: var(--red); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 13px;
+  }
+  .stat .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  .stat .v { font-size: 21px; font-weight: 700; margin-top: 5px; }
+  .stat .s { font-size: 11.5px; color: #5f719b; margin-top: 3px; }
+  .v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
+
+  .logic {
+    background: #0a1120; border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .logic h4 {
+    font-size: 12px; color: var(--accent); text-transform: uppercase;
+    letter-spacing: 1.2px; margin-bottom: 12px;
+  }
+  .step {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px dashed #1a2743; font-size: 13.5px;
+  }
+  .step:last-child { border-bottom: none; }
+  .step .num {
+    flex: 0 0 22px; height: 22px; border-radius: 50%;
+    background: #16233d; color: var(--accent); font-size: 12px;
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+  }
+  .step .txt { color: var(--muted); line-height: 1.5; }
+  .step .txt b { color: var(--text); }
+
+  .checks { list-style: none; }
+  .checks li {
+    padding: 9px 12px; margin-bottom: 8px; border-radius: 9px;
+    background: #0a1120; border: 1px solid var(--line);
+    font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .checks li::before { content: "▸"; color: var(--accent); }
+  .section-label {
+    font-size: 12px; color: var(--accent); text-transform: uppercase;
+    letter-spacing: 1.2px; margin: 18px 0 10px;
+  }
+  .limits {
+    background: rgba(79,209,255,.05); border: 1px solid rgba(79,209,255,.25);
+    border-radius: 12px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
+  }
+  .limits b { color: var(--text); }
+  .tree {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    font-size: 12.5px; color: var(--muted); background: #0a1120;
+    border: 1px solid var(--line); border-radius: 12px; padding: 13px; margin-top: 14px;
+  }
+  .tree .node {
+    padding: 6px 10px; border-radius: 8px; background: #16233d;
+    border: 1px solid var(--line); color: var(--text); font-weight: 600;
+  }
+  .tree .node.out-green { border-color: var(--green); color: var(--green); }
+  .tree .node.out-amber { border-color: var(--amber); color: var(--amber); }
+  .tree .node.out-red { border-color: var(--red); color: var(--red); }
+  .tree .arrow { color: #3a4c74; }
+  .footer-note {
+    margin-top: 26px; text-align: center; color: #4a5a80; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Meghna-Sat 1 — Close-Approach Monitor</h1>
+      <p>Decision-support tool for the night-shift operator · 3rd BSCF National Astronomy Camp-26 · Track A: Working Prototype</p>
+    </div>
+    <div class="badge">CDM-2026-884</div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <h2>01 · Alert Inputs</h2>
+      <div class="field">
+        <label>Alert ID <span>CDM</span></label>
+        <input id="cdm" type="text" value="CDM-2026-884" />
+      </div>
+      <div class="field">
+        <label>Protected satellite <span>object</span></label>
+        <input id="sat" type="text" value="Meghna-Sat 1 (LEO 540 km)" />
+      </div>
+      <div class="field">
+        <label>Intruder object <span>debris</span></label>
+        <input id="intruder" type="text" value="Dead rocket fragment SL-16 DEB (~0.4 m)" />
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Time to TCA <span>hours</span></label>
+          <input id="tca" type="number" value="26" min="0" step="0.5" />
+        </div>
+        <div class="field">
+          <label>Predicted miss <span>meters</span></label>
+          <input id="miss" type="number" value="420" min="0" />
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Position uncertainty <span>± m</span></label>
+          <input id="unc" type="number" value="650" min="0" />
+        </div>
+        <div class="field">
+          <label>Collision probability Pc</label>
+          <input id="pc" type="number" value="0.00085" min="0" step="0.00001" />
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Fuel remaining <span>%</span></label>
+          <input id="fuel" type="number" value="18" min="0" max="100" />
+        </div>
+        <div class="field">
+          <label>Burn upload deadline <span>hrs from now</span></label>
+          <input id="deadline" type="number" value="14" min="0" step="0.5" />
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Next fresh radar <span>hrs from now</span></label>
+          <input id="radar" type="number" value="5" min="0" step="0.5" />
+        </div>
+        <div class="field">
+          <label>Scheduled mission <span>hrs from now</span></label>
+          <input id="mission" type="number" value="18" min="0" step="0.5" />
+        </div>
+      </div>
+      <div class="btns">
+        <button class="btn-primary" onclick="analyze()">▶ Analyze Alert</button>
+        <button class="btn-ghost" onclick="resetCase()" title="Restore CDM-2026-884 defaults">↺</button>
+      </div>
+      <p style="margin-top:12px;font-size:11.5px;color:#4a5a80;">
+        ↺ restores the official CDM-2026-884 numbers from the Starter Pack.
+      </p>
+    </div>
+
+    <!-- OUTPUT -->
+    <div class="card">
+      <h2>02 · Risk Readout &amp; Recommendation</h2>
+      <div id="output"></div>
+    </div>
+  </div>
+
+  <p class="footer-note">Built for Track A · Public repo required · AI/Tool disclosure included in README.md</p>
+</div>
+
+<script>
+// ---- Decision engine -------------------------------------------------
+// NASA-style maneuver-planning threshold: Pc >= 1 in 10,000 (1e-4)
+const PC_THRESHOLD = 1e-4;
+const RADAR_MARGIN_MIN = 2;   // hours of spare time after fresh radar, before burn deadline
+const CRITICAL_DEADLINE = 6;  // hours from now considered "critical time pressure"
+const FUEL_MIN = 10;          // % fuel below which a burn is very costly
+
+function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function fmtSci(x) {
+  if (x === 0) return "0";
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  const m = (x / Math.pow(10, e)).toFixed(2);
+  return m + " × 10" + sup(e);
+}
+function sup(n) {
+  const map = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+                "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  return String(n).split("").map(c => map[c] || c).join("");
+}
+function ratio(x) { return "1 in " + Math.round(1 / x).toLocaleString(); }
+
+function analyze() {
+  const cdm = document.getElementById("cdm").value || "CDM-2026-884";
+  const sat = document.getElementById("sat").value;
+  const intruder = document.getElementById("intruder").value;
+  const tca = num("tca"), miss = num("miss"), unc = num("unc"), pc = num("pc");
+  const fuel = num("fuel"), deadline = num("deadline"), radar = num("radar"), mission = num("mission");
+
+  // ---- Checks --------------------------------------------------------
+  const overlap = miss < unc;                       // predicted miss inside uncertainty band
+  const pcAbove = pc >= PC_THRESHOLD;               // above NASA 1-in-10,000 threshold
+  const radarBeforeDeadline = radar < deadline;      // fresh radar arrives before upload deadline
+  const radarMargin = deadline - radar;             // spare hours after radar before deadline
+  const timeCritical = deadline <= CRITICAL_DEADLINE;
+  const fuelOk = fuel >= FUEL_MIN;
+  const missionBeforeTca = mission < tca;
+
+  // ---- Tiered decision ----------------------------------------------
+  let level, title, why;
+  if (!overlap && !pcAbove) {
+    level = "green";
+    title = "MONITOR ONLY";
+    why = "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
+          "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
+  } else if (overlap && pcAbove && (!radarBeforeDeadline || radarMargin < RADAR_MARGIN_MIN || timeCritical)) {
+    level = "red";
+    title = "IMMEDIATE AVOIDANCE BURN";
+    why = "Paths overlap <i>and</i> Pc is above threshold, but fresh radar will not arrive " +
+          "safely before the burn upload deadline" +
+          (timeCritical ? " and time pressure is critical" : "") +
+          ". Waiting risks missing the upload window — plan the avoidance burn now.";
+  } else {
+    level = "amber";
+    title = "PREP &amp; WAIT FOR FRESH RADAR";
+    why = "Pc is above threshold and the uncertainty bubble overlaps the predicted miss, but the " +
+          "next fresh radar update arrives with " + radarMargin.toFixed(1) +
+          " hours to spare before the burn upload deadline. Stage the maneuver, wait for the radar " +
+          "pass to shrink uncertainty, then re-run this tool before the deadline.";
+  }
+
+  // ---- Fuel / mission notes ------------------------------------------
+  const fuelNote = fuelOk
+    ? "Fuel at " + fuel + "% — an avoidance burn is feasible but each burn cuts ~2 months of mission life."
+    : "Fuel at " + fuel + "% — below " + FUEL_MIN + "%; a burn is very costly. Justify carefully before committing.";
+
+  const missionNote = missionBeforeTca
+    ? "Coastal flood-mapping pass in " + mission + " h conflicts with the " + tca +
+      " h TCA window — expect the pass to be affected if a burn is ordered."
+    : "Scheduled mission task occurs after TCA; no direct conflict in this scenario.";
+
+  // ---- Next checks ----------------------------------------------------
+  const nextChecks = [];
+  if (radarBeforeDeadline && level !== "red") {
+    nextChecks.push("Receive the fresh radar update at <b>T+" + radar + " h</b> and re-enter the new miss distance, uncertainty and Pc.");
+    nextChecks.push("If uncertainty still overlaps the miss distance and Pc stays ≥ " + fmtSci(PC_THRESHOLD) +
+                    ", switch to <b>Immediate Avoidance Burn</b> before T+" + deadline + " h.");
+    nextChecks.push("Upload the burn command no later than <b>" + deadline + " h from now</b> (12 h before TCA).");
+  } else {
+    nextChecks.push("Stage the avoidance burn immediately — upload window closes in <b>" + deadline + " h</b>.");
+    nextChecks.push("Confirm thruster health and fuel margin before committing the burn (ΔV cost ~2 months mission life).");
+  }
+  nextChecks.push("Log the decision, inputs and timestamp in the shift handover for the next operator.");
+  if (fuelOk) nextChecks.push("Notify the mission-planning desk that the " + mission + " h flood-mapping pass may need re-scheduling.");
+
+  // ---- Stats ----------------------------------------------------------
+  const pcClass = pcAbove ? "bad" : "ok";
+  const uncClass = overlap ? "bad" : "ok";
+  const radarClass = radarBeforeDeadline && !timeCritical ? "ok" : "bad";
+
+  document.getElementById("output").innerHTML = `
+    <div class="verdict ${level}">
+      <span class="tag">${level === "green" ? "● LOW RISK" : level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
+      <h3>${title}</h3>
+      <p>${why}</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="k">Collision probability</div>
+        <div class="v ${pcClass}">${fmtSci(pc)}</div>
+        <div class="s">${ratio(pc)} · threshold ${fmtSci(PC_THRESHOLD)}</div>
+      </div>
+      <div class="stat">
+        <div class="k">Uncertainty vs miss</div>
+        <div class="v ${uncClass}">${overlap ? "OVERLAP" : "CLEAR"}</div>
+        <div class="s">miss ${miss} m vs ±${unc} m</div>
+      </div>
+      <div class="stat">
+        <div class="k">Time to TCA</div>
+        <div class="v">${tca} h</div>
+        <div class="s">burn deadline in ${deadline} h</div>
+      </div>
+      <div class="stat">
+        <div class="k">Fresh radar window</div>
+        <div class="v ${radarClass}">${radar} h</div>
+        <div class="s">${radarMargin.toFixed(1)} h spare before deadline</div>
+      </div>
+      <div class="stat">
+        <div class="k">Fuel remaining</div>
+        <div class="v ${fuelOk ? "ok" : "warn"}">${fuel}%</div>
+        <div class="s">burn ≈ −2 months life</div>
+      </div>
+      <div class="stat">
+        <div class="k">Risk level</div>
+        <div class="v ${level === "green" ? "ok" : level === "amber" ? "warn" : "bad"}">${level.toUpperCase()}</div>
+        <div class="s">${sat.split("(")[0].trim()}</div>
+      </div>
+    </div>
+
+    <div class="logic">
+      <h4>Decision trace · Input → Logic → Recommendation</h4>
+      <div class="step"><div class="num">1</div><div class="txt">
+        <b>Input:</b> ${cdm} on ${sat}. Intruder ${intruder}. Miss distance <b>${miss} m</b>, uncertainty
+        <b>±${unc} m</b>, Pc <b>${fmtSci(pc)}</b>, fuel <b>${fuel}%</b>, TCA in <b>${tca} h</b>,
+        next radar in <b>${radar} h</b>, burn upload deadline in <b>${deadline} h</b>.
+      </div></div>
+      <div class="step"><div class="num">2</div><div class="txt">
+        <b>Overlap test:</b> ${miss} m &lt; ±${unc} m → the predicted paths <b>${overlap ? "overlap" : "do not overlap"}</b>
+        (uncertainty ${overlap ? "is wider than" : "fits inside"} the miss distance).
+      </div></div>
+      <div class="step"><div class="num">3</div><div class="txt">
+        <b>Threshold test:</b> Pc ${fmtSci(pc)} ${pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
+        ${pcAbove ? "<b>required</b>" : "<b>not required</b>"}.
+      </div></div>
+      <div class="step"><div class="num">4</div><div class="txt">
+        <b>Timing test:</b> fresh radar at T+${radar} h vs upload deadline T+${deadline} h →
+        radar margin <b>${radarMargin.toFixed(1)} h</b>${timeCritical ? " (critical pressure)" : " (adequate)"}.
+      </div></div>
+      <div class="step"><div class="num">5</div><div class="txt">
+        <b>Recommendation:</b> <b>${title}</b>. ${fuelNote}
+      </div></div>
+    </div>
+
+    <div class="section-label">Exact next checks</div>
+    <ul class="checks">
+      ${nextChecks.map(c => `<li>${c}</li>`).join("")}
+    </ul>
+
+    <div class="section-label">Mission &amp; fuel notes</div>
+    <div class="limits">
+      <b>Fuel:</b> ${fuelNote}<br/>
+      <b>Mission task:</b> ${missionNote}<br/>
+      <b>Radar physics:</b> Position uncertainty shrinks as newer ground-radar scans arrive closer to TCA;
+      fresh passes typically reduce the ±${unc} m bubble significantly, which can drop Pc below threshold and
+      allow a Monitor-Only decision instead of a costly burn.
+    </div>
+
+    <div class="tree">
+      <span class="node">Overlap?</span><span class="arrow">→</span>
+      <span class="node">Pc ≥ 10⁻⁴?</span><span class="arrow">→</span>
+      <span class="node">Radar before deadline?</span><span class="arrow">→</span>
+      <span class="node out-green">Monitor Only</span>
+      <span class="node out-amber">Prep &amp; Wait</span>
+      <span class="node out-red">Immediate Burn</span>
+    </div>
+
+    <div class="section-label">Stated assumptions &amp; limits</div>
+    <div class="limits">
+      • Assumes the Pc value and ±${unc} m uncertainty supplied in the CDM are current and Gaussian-distributed
+      around the predicted trajectory.<br/>
+      • Assumes fuel cost of one avoidance burn ≈ 2 months of mission life (Starter Pack value).<br/>
+      • Does <b>not</b> model thruster pointing error, second-order gravitational perturbations, or
+      conjunction with other tracked objects in the same window.<br/>
+      • Recommendation is decision-support only — final authority rests with the flight-dynamics supervisor.<br/>
+      • Radar-update benefit is assumed, not guaranteed: if the fresh pass fails to shrink uncertainty,
+      escalate to Immediate Avoidance Burn before the upload deadline.
+    </div>
+  `;
+
+  document.getElementById("output").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetCase() {
+  document.getElementById("cdm").value = "CDM-2026-884";
+  document.getElementById("sat").value = "Meghna-Sat 1 (LEO 540 km)";
+  document.getElementById("intruder").value = "Dead rocket fragment SL-16 DEB (~0.4 m)";
+  document.getElementById("tca").value = 26;
+  document.getElementById("miss").value = 420;
+  document.getElementById("unc").value = 650;
+  document.getElementById("pc").value = 0.00085;
+  document.getElementById("fuel").value = 18;
+  document.getElementById("deadline").value = 14;
+  document.getElementById("radar").value = 5;
+  document.getElementById("mission").value = 18;
+  analyze();
+}
+
+// Run the common case on load
+analyze();
+</script>
+</body>
+</html>
