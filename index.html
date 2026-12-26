@@ -257,6 +257,43 @@ const RADAR_MARGIN_MIN = 2;   // hours of spare time after fresh radar, before b
 const CRITICAL_DEADLINE = 6;  // hours from now considered "critical time pressure"
 const FUEL_MIN = 10;          // % fuel below which a burn is very costly
 
+// ---- Input validation -------------------------------------------------
+// The tool only runs on physically valid alert values. Out-of-range or
+// missing inputs are rejected with a clear message instead of producing
+// nonsense output (e.g. negative uncertainty, Pc > 1, fuel > 100%).
+const RULES = [
+  { id: "cdm",      label: "Alert ID",              type: "text" },
+  { id: "tca",      label: "Time to TCA",           min: 0 },
+  { id: "miss",     label: "Predicted miss",        min: 0 },
+  { id: "unc",      label: "Position uncertainty",  min: 0 },
+  { id: "pc",       label: "Collision probability", min: 0, max: 1 },
+  { id: "fuel",     label: "Fuel remaining",        min: 0, max: 100 },
+  { id: "deadline", label: "Burn upload deadline",  min: 0 },
+  { id: "radar",    label: "Next fresh radar",      min: 0 },
+  { id: "mission",  label: "Scheduled mission",     min: 0 },
+];
+
+function validateInputs() {
+  const errors = [];
+  for (const r of RULES) {
+    const raw = document.getElementById(r.id).value.trim();
+    if (r.type === "text") {
+      if (raw === "") errors.push(`<b>${r.label}:</b> cannot be empty`);
+      continue;
+    }
+    if (raw === "") { errors.push(`<b>${r.label}:</b> enter a number`); continue; }
+    const v = parseFloat(raw);
+    if (isNaN(v)) { errors.push(`<b>${r.label}:</b> "${raw}" is not a valid number`); continue; }
+    if (r.min !== undefined && v < r.min) {
+      errors.push(`<b>${r.label}:</b> must be ${r.min === 0 ? "0 or more" : r.min + " or more"} — you entered ${v}`); continue;
+    }
+    if (r.max !== undefined && v > r.max) {
+      errors.push(`<b>${r.label}:</b> must be between ${r.min} and ${r.max} — you entered ${v}`); continue;
+    }
+  }
+  return errors;
+}
+
 function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
 
 function fmtSci(x) {
@@ -273,6 +310,22 @@ function sup(n) {
 function ratio(x) { return "1 in " + Math.round(1 / x).toLocaleString(); }
 
 function analyze() {
+  // Validate before running — reject physically impossible values
+  const errors = validateInputs();
+  if (errors.length) {
+    document.getElementById("output").innerHTML = `
+      <div class="verdict red">
+        <span class="tag">● INVALID INPUT</span>
+        <h3>Check these fields</h3>
+        <p>The tool only runs on physically valid alert values. Fix the following, then press
+        <b>▶ Analyze Alert</b> again:</p>
+        <ul class="checks" style="margin-top:12px">
+          ${errors.map(e => `<li>${e}</li>`).join("")}
+        </ul>
+      </div>`;
+    return;
+  }
+
   const cdm = document.getElementById("cdm").value || "CDM-2026-884";
   const sat = document.getElementById("sat").value;
   const intruder = document.getElementById("intruder").value;
@@ -366,7 +419,7 @@ function analyze() {
       <div class="stat">
         <div class="k">Fresh radar window</div>
         <div class="v ${radarClass}">${radar} h</div>
-        <div class="s">${radarMargin.toFixed(1)} h spare before deadline</div>
+        <div class="s">${radarMargin >= 0 ? radarMargin.toFixed(1) + " h spare before deadline" : "radar arrives AFTER deadline"}</div>
       </div>
       <div class="stat">
         <div class="k">Fuel remaining</div>
@@ -397,7 +450,7 @@ function analyze() {
       </div></div>
       <div class="step"><div class="num">4</div><div class="txt">
         <b>Timing test:</b> fresh radar at T+${radar} h vs upload deadline T+${deadline} h →
-        radar margin <b>${radarMargin.toFixed(1)} h</b>${timeCritical ? " (critical pressure)" : " (adequate)"}.
+        radar margin <b>${radarMargin.toFixed(1)} h</b>${radarMargin < 0 ? " (radar too late)" : timeCritical ? " (critical pressure)" : radarMargin < RADAR_MARGIN_MIN ? " (thin margin)" : " (adequate)"}.
       </div></div>
       <div class="step"><div class="num">5</div><div class="txt">
         <b>Recommendation:</b> <b>${title}</b>. ${fuelNote}
