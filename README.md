@@ -13,7 +13,7 @@ This tool turns the raw alert into a **clear risk readout + recommended action**
 
 ## How to run
 
-The tool is a **single self-contained HTML file** — no build step, no dependencies, works offline.
+The tool is built from plain HTML/CSS/JS files (see file map below) — no build step, no dependencies, works offline.
 
 1. Clone or download this repository.
 2. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari).
@@ -21,7 +21,18 @@ The tool is a **single self-contained HTML file** — no build step, no dependen
 4. Click **▶ Analyze Alert** (or edit inputs and re-run) to see the risk readout, decision trace and next checks.
 5. Click **↺** to restore the official CDM-2026-884 defaults at any time.
 
-> Works fully offline — open `index.html` directly from disk, no server required.
+> Works fully offline — open `index.html` directly from disk (keep `styles.css` and `js/` beside it), no server required.
+
+## File map
+
+| File | Role |
+|---|---|
+| `index.html` | Page structure (numbered cards 01–06) |
+| `styles.css` | Astronomy night-sky theme and layout |
+| `js/logic.js` | Decision engine: validation + 3 tests + verdict table (pure logic, no DOM) |
+| `js/scenarios.js` | Preset data (official CDM-2026-884 case + 2 labeled examples) |
+| `js/app.js` | Screen code: rendering cards 02–06 + live encounter-plane visual |
+| `STUDY_GUIDE.md` | Presenter study guide (logic walk-through, glossary, self-test) |
 
 ## Decision logic (Input → Decision Logic → Recommendation)
 
@@ -29,9 +40,9 @@ The tool is a **single self-contained HTML file** — no build step, no dependen
 1. OVERLAP TEST     miss distance < position uncertainty?  → paths overlap
 2. THRESHOLD TEST   Pc ≥ 1 in 10,000 (NASA maneuver threshold)?
 3. TIMING TEST      fresh radar arrives before burn upload deadline (≥ 2 h margin)?
-4. TIERED OUTPUT    ┌ Monitor Only        : no overlap AND Pc below threshold
-                    ├ Prep & Wait for Radar: risk present BUT fresh radar arrives with margin
-                    └ Immediate Burn      : risk present AND radar too late / time critical
+4. TIERED OUTPUT    ┌ Monitor Only        : Pc below threshold
+                    ├ Prep & Wait for Radar: Pc above threshold BUT fresh radar arrives with margin
+                    └ Immediate Burn      : Pc extreme (≥ 1 in 100) OR risk present AND radar too late / time critical
 ```
 
 ### Common case CDM-2026-884 (every team runs this)
