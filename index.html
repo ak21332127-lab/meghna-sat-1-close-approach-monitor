@@ -10,9 +10,9 @@
   Styling lives in styles.css · Decision logic in js/logic.js ·
   Preset data in js/scenarios.js · Screen code in js/app.js
   ═══════════════════════════════════════════════════════════════════
-  Page flow (numbered cards): 01 inputs → 02 recommendation →
-  03 risk snapshot + encounter visual → 04 decision logic →
-  05 next checks → 06 notes & limits
+  Page flow (numbered cards): 01 inputs → 02 risk snapshot + encounter visual →
+  03 recommendation → 04 decision logic →
+  05 notes & limits
 -->
 <style>
 /* ===== styles.css (inlined: single-file build) ===== */
@@ -591,8 +591,8 @@ button:active { transform: scale(.98); }
   <!-- ── Flow bar: reading order at a glance ─────────────────── -->
   <div class="flowbar">
     <b>01 Inputs</b><span class="sep">→</span>
-    <b>02 Recommendation</b><span class="sep">→</span>
-    <b>03 Risk snapshot</b><span class="sep">→</span>
+    <b>02 Risk snapshot</b><span class="sep">→</span>
+    <b>03 Recommendation</b><span class="sep">→</span>
     <b>04 Decision logic</b><span class="sep">→</span>
     <b>05 Notes</b>
   </div>
@@ -676,15 +676,9 @@ button:active { transform: scale(.98); }
 
   <div class="results">
 
-    <!-- 02 · THE VERDICT — what to do -->
+    <!-- 02 · THE NUMBERS + LIVE ENCOUNTER VISUAL -->
     <section class="card">
-      <h2>02 · Final recommendation</h2>
-      <div id="out-verdict"></div>
-    </section>
-
-    <!-- 03 · THE NUMBERS + LIVE ENCOUNTER VISUAL -->
-    <section class="card">
-      <h2>03 · Risk snapshot · encounter view</h2>
+      <h2>02 · Risk snapshot · encounter view</h2>
       <div id="out-stats"></div>
 
       <p class="viz-note">
@@ -714,6 +708,12 @@ button:active { transform: scale(.98); }
           <input id="heading" type="range" min="0" max="180" step="1" value="35" />
         </div>
       </div>
+    </section>
+
+    <!-- 03 · THE VERDICT — what to do -->
+    <section class="card">
+      <h2>03 · Final recommendation</h2>
+      <div id="out-verdict"></div>
     </section>
 
     <!-- 04 · WHY — Decision logic -->
@@ -1080,7 +1080,7 @@ window.CDM_SCENARIOS = {
         " h TCA window — expect the pass to be affected if a burn is ordered."
       : "Scheduled mission task occurs after TCA; no direct conflict in this scenario.";
 
-    // ── Plain-language "What to do" guide (inside card 02) ───────────
+    // ── Plain-language "What to do" guide (inside card 03) ───────────
     let guideTldr, guideSteps;
     if (r.level === "green") {
       guideTldr = "No dodge needed — keep watching and save your fuel.";
@@ -1112,7 +1112,7 @@ window.CDM_SCENARIOS = {
       ];
     }
 
-    // ── Card 02 · the verdict ────────────────────────────────────────
+    // ── Card 03 · the verdict ────────────────────────────────────────
     $("out-verdict").innerHTML = `
       <div class="verdict ${r.level}">
         <span class="tag">${r.level === "green" ? "● LOW RISK" : r.level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
@@ -1127,7 +1127,7 @@ window.CDM_SCENARIOS = {
         </div>
       </div>`;
 
-    // ── Card 03 · the numbers ────────────────────────────────────────
+    // ── Card 02 · the numbers ────────────────────────────────────────
     const pcClass = r.pcAbove ? "bad" : "ok";
     const uncClass = r.overlap ? "bad" : "ok";
     const radarClass = r.radarBeforeDeadline && !r.timeCritical ? "ok" : "bad";
