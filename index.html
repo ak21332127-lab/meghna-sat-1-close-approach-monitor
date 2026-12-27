@@ -14,8 +14,12 @@
      ║
      HOW TO READ IT — 3 parts, top to bottom:                          ║
        ① <style>  CSS   → how the page LOOKS (colors, layout)          ║
-       ② <body>   HTML  → the page STRUCTURE (input form + result box) ║
+       ② <body>   HTML  → the page STRUCTURE (numbered cards 01–06)    ║
        ③ <script> JS    → the DECISION LOGIC (the actual tool)         ║
+     ║
+     HOW THE PAGE FLOWS (card numbers match):                          ║
+       01 inputs → 02 recommendation → 03 risk snapshot →             ║
+       04 decision logic → 05 next checks → 06 notes & limits         ║
      ║
      HOW THE LOGIC WORKS (inside analyze(), part 3):                   ║
        input → validate → 3 tests → pick 1 of 3 verdicts → render     ║
@@ -27,7 +31,7 @@
   /* ═══════════════════════════════════════════════════════════════
      PART 1 · STYLING — colors and layout only.
      Nothing in this section affects how the tool decides anything.
-     Bright, clean, modern light theme.
+     Bright, clean, modern light theme with a numbered-card layout.
      ═══════════════════════════════════════════════════════════════ */
 
   /* ── Color palette (bright light theme + 3 verdict colors) ───── */
@@ -63,7 +67,7 @@
   /* ── Header (title + CDM badge) ──────────────────────────────── */
   header.top {
     display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
-    justify-content: space-between; margin-bottom: 22px;
+    justify-content: space-between; margin-bottom: 16px;
   }
   .brand h1 {
     font-size: 26px; letter-spacing: .5px;
@@ -76,9 +80,22 @@
     border: 1px solid #cfe4ff; color: var(--accent); background: #eaf3ff;
   }
 
-  /* ── Two-column layout: inputs on the left, results on the right ─ */
-  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  /* ── Flow bar: shows the page's order at a glance ────────────── */
+  .flowbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    background: #ffffff; border: 1px solid var(--line); border-radius: 999px;
+    padding: 9px 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+    font-size: 12.5px; color: var(--muted);
+  }
+  .flowbar b { color: var(--accent); font-weight: 700; }
+  .flowbar .sep { color: #b6c2dd; font-weight: 700; }
+
+  /* ── Page layout: numbered cards stacked top to bottom ───────── */
+  .results { display: flex; flex-direction: column; gap: 16px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Cards (each numbered section is one card) ───────────────── */
   .card {
     background: var(--panel);
     border: 1px solid var(--line); border-radius: var(--radius);
@@ -90,13 +107,19 @@
     padding-bottom: 10px; border-bottom: 2px solid #eaf3ff;
   }
 
-  /* ── Input fields ────────────────────────────────────────────── */
-  .field { margin-bottom: 12px; }
+  /* ── Input form grids: 3 text fields, then 8 numeric fields ──── */
+  .fields-grid { display: grid; gap: 12px 14px; margin-bottom: 16px; }
+  .fields-3 { grid-template-columns: repeat(3, 1fr); }
+  .fields-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 900px) { .fields-3, .fields-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .fields-3, .fields-4 { grid-template-columns: 1fr; } }
+  .fields-grid .field { margin-bottom: 0; }
+
   .field label {
-    display: flex; justify-content: space-between;
+    display: flex; justify-content: space-between; gap: 6px;
     font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px;
   }
-  .field label span { color: #98a5c4; font-weight: 400; }
+  .field label span { color: #98a5c4; font-weight: 400; text-align: right; }
   .field input, .field select {
     width: 100%; background: #f7f9ff; color: var(--text);
     border: 1.5px solid #dde5f5; border-radius: 10px;
@@ -107,10 +130,9 @@
     outline: none; border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(22,119,255,.15);
   }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
   /* ── Buttons ─────────────────────────────────────────────────── */
-  .btns { display: flex; gap: 10px; margin-top: 6px; }
+  .btns { display: flex; gap: 10px; }
   button {
     flex: 1; cursor: pointer; font-family: inherit; font-weight: 700;
     border: none; border-radius: 12px; padding: 13px; font-size: 14px;
@@ -118,6 +140,7 @@
   }
   button:active { transform: scale(.98); }
   .btn-primary {
+    flex: 3;
     background: linear-gradient(90deg, #1677ff, #00b8ff); color: #ffffff;
     box-shadow: 0 6px 16px rgba(22,119,255,.30);
   }
@@ -125,9 +148,16 @@
   .btn-ghost { background: #ffffff; color: var(--muted); border: 1.5px solid var(--line); flex: 0 0 auto; }
   .btn-ghost:hover { color: var(--accent); border-color: #b9cdf5; }
 
-  /* ── Verdict card (green / amber / red) ──────────────────────── */
+  /* ── Empty placeholder (shown when a section has nothing yet) ── */
+  .empty {
+    color: var(--muted); font-size: 13.5px; text-align: center;
+    background: #f7f9ff; border: 1.5px dashed #dde5f5;
+    border-radius: 12px; padding: 16px;
+  }
+
+  /* ── 02 · Verdict card (green / amber / red) ─────────────────── */
   .verdict {
-    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    border-radius: var(--radius); padding: 20px;
     border: 1.5px solid var(--line); background: var(--panel);
     box-shadow: var(--shadow);
     transition: all .3s;
@@ -145,8 +175,8 @@
   .verdict.red { border-color: #f8c2c6; background: linear-gradient(180deg, #fff1f2, #ffffff); }
   .verdict.red .tag { background: #ffe0e3; color: #c81e26; }
 
-  /* ── Stat tiles (Pc, overlap, time, radar, fuel, risk) ───────── */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 16px; }
+  /* ── 03 · Stat tiles (Pc, overlap, time, radar, fuel, risk) ──── */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; }
   .stat {
     background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 13px; box-shadow: 0 4px 14px rgba(23,50,110,.05);
@@ -156,10 +186,10 @@
   .stat .s { font-size: 11.5px; color: #7c89a8; margin-top: 3px; }
   .v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
 
-  /* ── Decision trace (the numbered Input → Logic → Result steps) ─ */
+  /* ── 04 · Decision trace (the numbered Input → Logic → Result steps) */
   .logic {
     background: #f7f9ff; border: 1.5px solid #e8eefb;
-    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    border-radius: 14px; padding: 16px;
   }
   .logic h4 {
     font-size: 12px; color: var(--accent); text-transform: uppercase;
@@ -179,7 +209,7 @@
   .step .txt { color: var(--muted); line-height: 1.5; }
   .step .txt b { color: var(--text); }
 
-  /* ── "Next checks" list ──────────────────────────────────────── */
+  /* ── 05 · "Next checks" list ─────────────────────────────────── */
   .checks { list-style: none; }
   .checks li {
     padding: 9px 12px; margin-bottom: 8px; border-radius: 10px;
@@ -187,20 +217,22 @@
     font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start;
     box-shadow: 0 3px 10px rgba(23,50,110,.04);
   }
+  .checks li:last-child { margin-bottom: 0; }
   .checks li::before { content: "▸"; color: var(--accent); font-weight: 700; }
   .section-label {
     font-size: 12px; color: var(--accent); text-transform: uppercase;
     letter-spacing: 1.2px; margin: 18px 0 10px; font-weight: 800;
   }
+  #out-notes .section-label:first-child { margin-top: 0; }
 
-  /* ── Assumptions / notes boxes ───────────────────────────────── */
+  /* ── 06 · Assumptions / notes boxes ──────────────────────────── */
   .limits {
     background: #f4f9ff; border: 1.5px solid #d9e8ff;
     border-radius: 14px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
   }
   .limits b { color: var(--text); }
 
-  /* ── Decision-flow strip at the bottom of the result ─────────── */
+  /* ── Decision-flow strip (lives under the decision logic) ────── */
   .tree {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     font-size: 12.5px; color: var(--muted); background: #f7f9ff;
@@ -225,10 +257,10 @@
 <body>
 
 <!-- ══════════════════════════════════════════════════════════════
-     PART 2 · PAGE STRUCTURE — what the page contains.
-     Two cards side by side: the input form (left) and the empty
-     result box (right). JavaScript fills #output when you press
-     "▶ Analyze Alert".
+     PART 2 · PAGE STRUCTURE — numbered cards, top to bottom.
+     01 = input form (full width).
+     02–06 = result cards, filled in by analyze() when you press
+     "▶ Analyze Alert" (they populate automatically on page load).
      ══════════════════════════════════════════════════════════════ -->
 <div class="wrap">
 
@@ -241,14 +273,24 @@
     <div class="badge">CDM-2026-884</div>
   </header>
 
-  <div class="grid">
+  <!-- ── Flow bar: the page's reading order at a glance ────────── -->
+  <div class="flowbar">
+    <b>01 Inputs</b><span class="sep">→</span>
+    <b>02 Recommendation</b><span class="sep">→</span>
+    <b>03 Risk snapshot</b><span class="sep">→</span>
+    <b>04 Decision logic</b><span class="sep">→</span>
+    <b>05 Next checks</b><span class="sep">→</span>
+    <b>06 Notes</b>
+  </div>
 
-    <!-- ── SECTION 01 · INPUT FORM ───────────────────────────────
-         The 9 values an operator would read off a real CDM alert.
-         Defaults = the official CDM-2026-884 case (Starter Pack).
-         ─────────────────────────────────────────────────────── -->
-    <div class="card">
-      <h2>01 · Alert Inputs</h2>
+  <!-- ── SECTION 01 · INPUT FORM (full width) ────────────────────
+       The 9 values an operator would read off a real CDM alert.
+       Defaults = the official CDM-2026-884 case (Starter Pack).
+       ─────────────────────────────────────────────────────── -->
+  <div class="card" style="margin-bottom:16px;">
+    <h2>01 · Alert inputs</h2>
+
+    <div class="fields-grid fields-3">
       <div class="field">
         <label>Alert ID <span>CDM</span></label>
         <input id="cdm" type="text" value="CDM-2026-884" />
@@ -261,64 +303,85 @@
         <label>Intruder object <span>debris</span></label>
         <input id="intruder" type="text" value="Dead rocket fragment SL-16 DEB (~0.4 m)" />
       </div>
-      <div class="row2">
-        <div class="field">
-          <label>Time to TCA <span>hours</span></label>
-          <input id="tca" type="number" value="26" min="0" step="0.5" />
-        </div>
-        <div class="field">
-          <label>Predicted miss <span>meters</span></label>
-          <input id="miss" type="number" value="420" min="0" />
-        </div>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label>Position uncertainty <span>± m</span></label>
-          <input id="unc" type="number" value="650" min="0" />
-        </div>
-        <div class="field">
-          <label>Collision probability Pc</label>
-          <input id="pc" type="number" value="0.00085" min="0" step="0.00001" />
-        </div>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label>Fuel remaining <span>%</span></label>
-          <input id="fuel" type="number" value="18" min="0" max="100" />
-        </div>
-        <div class="field">
-          <label>Burn upload deadline <span>hrs from now</span></label>
-          <input id="deadline" type="number" value="14" min="0" step="0.5" />
-        </div>
-      </div>
-      <div class="row2">
-        <div class="field">
-          <label>Next fresh radar <span>hrs from now</span></label>
-          <input id="radar" type="number" value="5" min="0" step="0.5" />
-        </div>
-        <div class="field">
-          <label>Scheduled mission <span>hrs from now</span></label>
-          <input id="mission" type="number" value="18" min="0" step="0.5" />
-        </div>
-      </div>
-
-      <!-- Buttons: Analyze runs the logic, ↺ restores the case study -->
-      <div class="btns">
-        <button class="btn-primary" onclick="analyze()">▶ Analyze Alert</button>
-        <button class="btn-ghost" onclick="resetCase()" title="Restore CDM-2026-884 defaults">↺</button>
-      </div>
-      <p style="margin-top:12px;font-size:11.5px;color:#8b97b5;">
-        ↺ restores the official CDM-2026-884 numbers from the Starter Pack.
-      </p>
     </div>
 
-    <!-- ── SECTION 02 · RESULT BOX ───────────────────────────────
-         Empty on load. JavaScript writes the verdict card, stats,
-         decision trace and next checks in here (see analyze()).
-         ─────────────────────────────────────────────────────── -->
+    <div class="fields-grid fields-4">
+      <div class="field">
+        <label>Time to TCA <span>hours</span></label>
+        <input id="tca" type="number" value="26" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Predicted miss <span>meters</span></label>
+        <input id="miss" type="number" value="420" min="0" />
+      </div>
+      <div class="field">
+        <label>Position uncertainty <span>± m</span></label>
+        <input id="unc" type="number" value="650" min="0" />
+      </div>
+      <div class="field">
+        <label>Collision probability Pc</label>
+        <input id="pc" type="number" value="0.00085" min="0" step="0.00001" />
+      </div>
+      <div class="field">
+        <label>Fuel remaining <span>%</span></label>
+        <input id="fuel" type="number" value="18" min="0" max="100" />
+      </div>
+      <div class="field">
+        <label>Burn upload deadline <span>hrs from now</span></label>
+        <input id="deadline" type="number" value="14" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Next fresh radar <span>hrs from now</span></label>
+        <input id="radar" type="number" value="5" min="0" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Scheduled mission <span>hrs from now</span></label>
+        <input id="mission" type="number" value="18" min="0" step="0.5" />
+      </div>
+    </div>
+
+    <!-- Buttons: Analyze runs the logic, ↺ restores the case study -->
+    <div class="btns">
+      <button class="btn-primary" onclick="analyze()">▶ Analyze Alert</button>
+      <button class="btn-ghost" onclick="resetCase()" title="Restore CDM-2026-884 defaults">↺</button>
+    </div>
+    <p style="margin-top:12px;font-size:11.5px;color:#8b97b5;">
+      ↺ restores the official CDM-2026-884 numbers from the Starter Pack.
+    </p>
+  </div>
+
+  <!-- ── SECTIONS 02–06 · RESULTS — filled by analyze() ───────── -->
+
+  <div class="results">
+
+    <!-- 02 · THE VERDICT — what to do -->
     <div class="card">
-      <h2>02 · Risk Readout &amp; Recommendation</h2>
-      <div id="output"></div>
+      <h2>02 · Final recommendation</h2>
+      <div id="out-verdict"></div>
+    </div>
+
+    <!-- 03 · THE NUMBERS — risk at a glance -->
+    <div class="card">
+      <h2>03 · Risk snapshot</h2>
+      <div id="out-stats"></div>
+    </div>
+
+    <!-- 04 + 05 · WHY + WHAT TO DO, side by side -->
+    <div class="two-col">
+      <div class="card">
+        <h2>04 · Decision logic — how we got there</h2>
+        <div id="out-logic"></div>
+      </div>
+      <div class="card">
+        <h2>05 · Next checks — what to do now</h2>
+        <div id="out-checks"></div>
+      </div>
+    </div>
+
+    <!-- 06 · NOTES + ASSUMPTIONS -->
+    <div class="card">
+      <h2>06 · Notes, mission &amp; limits</h2>
+      <div id="out-notes"></div>
     </div>
   </div>
 
@@ -426,14 +489,14 @@ function ratio(x) {
 //  Step B  read the 9 values from the form
 //  Step C  run the 3 tests (overlap / threshold / timing)
 //  Step D  pick ONE of the 3 verdicts (green / amber / red)
-//  Step E  render everything into the result box
+//  Step E  render into cards 02–06 of the page
 // ─────────────────────────────────────────────────────────────────────
 function analyze() {
 
   // ── STEP A · validate first — never decide on impossible numbers ──
   const errors = validateInputs();
   if (errors.length) {
-    document.getElementById("output").innerHTML = `
+    document.getElementById("out-verdict").innerHTML = `
       <div class="verdict red">
         <span class="tag">● INVALID INPUT</span>
         <h3>Check these fields</h3>
@@ -443,6 +506,11 @@ function analyze() {
           ${errors.map(e => `<li>${e}</li>`).join("")}
         </ul>
       </div>`;
+    // Clear the remaining cards — nothing to show until inputs are fixed
+    const fixMsg = `<div class="empty">Fix the inputs in card 01 to update this section.</div>`;
+    ["out-stats", "out-logic", "out-checks", "out-notes"].forEach(id => {
+      document.getElementById(id).innerHTML = fixMsg;
+    });
     return;   // ← stop: nothing else runs until the inputs are fixed
   }
 
@@ -463,7 +531,7 @@ function analyze() {
   const missionBeforeTca = mission < tca;       // does the flood-mapping pass clash with TCA?
 
   // ── STEP D · PICK THE VERDICT — checked strictly in this order: ────
-  //   1) extreme Pc        → RED    burn now, don't wait for anything
+  //   1) extreme Pc         → RED    burn now, don't wait for anything
   //   2) Pc above + no time → RED    radar won't make it in time
   //   3) Pc below threshold → GREEN  monitor only
   //   4) everything else    → AMBER  radar is coming with margin → wait for it
@@ -507,7 +575,7 @@ function analyze() {
           "radar pass to shrink uncertainty, then re-run this tool before the deadline.";
   }
 
-  // ── Supporting notes shown under the verdict ───────────────────────
+  // ── Supporting notes shown in card 06 ──────────────────────────────
   const fuelNote = fuelOk
     ? "Fuel at " + fuel + "% — an avoidance burn is feasible but each burn cuts ~2 months of mission life."
     : "Fuel at " + fuel + "% — below " + FUEL_MIN + "%; a burn is very costly. Justify carefully before committing.";
@@ -538,14 +606,18 @@ function analyze() {
   const uncClass = overlap ? "bad" : "ok";
   const radarClass = radarBeforeDeadline && !timeCritical ? "ok" : "bad";
 
-  // ── STEP E · RENDER — build the whole result card as one HTML string ─
-  document.getElementById("output").innerHTML = `
+  // ── STEP E · RENDER — each card on the page gets its own content ──
+
+  // Card 02 · the verdict
+  document.getElementById("out-verdict").innerHTML = `
     <div class="verdict ${level}">
       <span class="tag">${level === "green" ? "● LOW RISK" : level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
       <h3>${title}</h3>
       <p>${why}</p>
-    </div>
+    </div>`;
 
+  // Card 03 · the numbers
+  document.getElementById("out-stats").innerHTML = `
     <div class="stats">
       <div class="stat">
         <div class="k">Collision probability</div>
@@ -577,8 +649,10 @@ function analyze() {
         <div class="v ${level === "green" ? "ok" : level === "amber" ? "warn" : "bad"}">${level.toUpperCase()}</div>
         <div class="s">${sat.split("(")[0].trim()}</div>
       </div>
-    </div>
+    </div>`;
 
+  // Card 04 · how the decision was made (+ decision-flow strip)
+  document.getElementById("out-logic").innerHTML = `
     <div class="logic">
       <h4>Decision trace · Input → Logic → Recommendation</h4>
       <div class="step"><div class="num">1</div><div class="txt">
@@ -603,20 +677,6 @@ function analyze() {
       </div></div>
     </div>
 
-    <div class="section-label">Exact next checks</div>
-    <ul class="checks">
-      ${nextChecks.map(c => `<li>${c}</li>`).join("")}
-    </ul>
-
-    <div class="section-label">Mission &amp; fuel notes</div>
-    <div class="limits">
-      <b>Fuel:</b> ${fuelNote}<br/>
-      <b>Mission task:</b> ${missionNote}<br/>
-      <b>Radar physics:</b> Position uncertainty shrinks as newer ground-radar scans arrive closer to TCA;
-      fresh passes typically reduce the ±${unc} m bubble significantly, which can drop Pc below threshold and
-      allow a Monitor-Only decision instead of a costly burn.
-    </div>
-
     <div class="tree">
       <span class="node">Overlap?</span><span class="arrow">→</span>
       <span class="node">Pc ≥ 10⁻⁴?</span><span class="arrow">→</span>
@@ -625,6 +685,23 @@ function analyze() {
       <span class="node out-green">Monitor Only</span>
       <span class="node out-amber">Prep &amp; Wait</span>
       <span class="node out-red">Immediate Burn</span>
+    </div>`;
+
+  // Card 05 · the operator's to-do list
+  document.getElementById("out-checks").innerHTML = `
+    <ul class="checks">
+      ${nextChecks.map(c => `<li>${c}</li>`).join("")}
+    </ul>`;
+
+  // Card 06 · scenario notes + stated assumptions
+  document.getElementById("out-notes").innerHTML = `
+    <div class="section-label">Scenario notes</div>
+    <div class="limits">
+      <b>Fuel:</b> ${fuelNote}<br/>
+      <b>Mission task:</b> ${missionNote}<br/>
+      <b>Radar physics:</b> Position uncertainty shrinks as newer ground-radar scans arrive closer to TCA;
+      fresh passes typically reduce the ±${unc} m bubble significantly, which can drop Pc below threshold and
+      allow a Monitor-Only decision instead of a costly burn.
     </div>
 
     <div class="section-label">Stated assumptions &amp; limits</div>
@@ -637,11 +714,10 @@ function analyze() {
       • Recommendation is decision-support only — final authority rests with the flight-dynamics supervisor.<br/>
       • Radar-update benefit is assumed, not guaranteed: if the fresh pass fails to shrink uncertainty,
       escalate to Immediate Avoidance Burn before the upload deadline.
-    </div>
-  `;
+    </div>`;
 
-  // Scroll the result into view so the operator sees the verdict
-  document.getElementById("output").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  // Scroll the recommendation into view so the operator sees the verdict
+  document.getElementById("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 // ─────────────────────────────────────────────────────────────────────
