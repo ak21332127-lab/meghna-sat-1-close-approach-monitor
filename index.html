@@ -4,7 +4,32 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Meghna-Sat 1 Close-Approach Monitor</title>
+
+<!-- ╔══════════════════════════════════════════════════════════════════╗
+     MEGHNA-SAT 1 — CLOSE-APPROACH MONITOR        Team-16 · Track A
+     ║
+     WHAT THIS FILE IS                                                 ║
+     One single file = the whole app. No frameworks, no build step,     ║
+     no backend. Open it in any browser and it works.                   ║
+     ║
+     HOW TO READ IT — 3 parts, top to bottom:                          ║
+       ① <style>  CSS   → how the page LOOKS (colors, layout)          ║
+       ② <body>   HTML  → the page STRUCTURE (input form + result box) ║
+       ③ <script> JS    → the DECISION LOGIC (the actual tool)         ║
+     ║
+     HOW THE LOGIC WORKS (inside analyze(), part 3):                   ║
+       input → validate → 3 tests → pick 1 of 3 verdicts → render     ║
+       Test ①: do the paths overlap?                                  ║
+       Test ②: is Pc above 1 in 10,000?                               ║
+       Test ③: does fresh radar arrive before the upload deadline?     ║
+     ╚══════════════════════════════════════════════════════════════════╝ -->
 <style>
+  /* ═══════════════════════════════════════════════════════════════
+     PART 1 · STYLING — colors and layout only.
+     Nothing in this section affects how the tool decides anything.
+     ═══════════════════════════════════════════════════════════════ */
+
+  /* ── Color palette (dark space theme + 3 verdict colors) ─────── */
   :root {
     --bg: #070b16;
     --panel: #0d1424;
@@ -13,11 +38,13 @@
     --text: #e8eefc;
     --muted: #8fa0c4;
     --accent: #4fd1ff;
-    --green: #2fe08b;
-    --amber: #ffb545;
-    --red: #ff5d6c;
+    --green: #2fe08b;   /* verdict: Monitor Only   */
+    --amber: #ffb545;   /* verdict: Prep & Wait    */
+    --red: #ff5d6c;     /* verdict: Immediate Burn */
     --radius: 14px;
   }
+
+  /* ── Page base ───────────────────────────────────────────────── */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -27,6 +54,8 @@
     padding: 28px 18px 60px;
   }
   .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* ── Header (title + CDM badge) ──────────────────────────────── */
   header.top {
     display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
     justify-content: space-between; margin-bottom: 22px;
@@ -41,6 +70,8 @@
     font-size: 12px; padding: 6px 12px; border-radius: 999px;
     border: 1px solid var(--line); color: var(--muted); background: var(--panel);
   }
+
+  /* ── Two-column layout: inputs on the left, results on the right ─ */
   .grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
   .card {
@@ -52,6 +83,8 @@
     font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px;
     color: var(--accent); margin-bottom: 14px;
   }
+
+  /* ── Input fields ────────────────────────────────────────────── */
   .field { margin-bottom: 12px; }
   .field label {
     display: flex; justify-content: space-between;
@@ -68,6 +101,8 @@
     outline: none; border-color: var(--accent);
   }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
   .btns { display: flex; gap: 10px; margin-top: 6px; }
   button {
     flex: 1; cursor: pointer; font-family: inherit; font-weight: 600;
@@ -80,7 +115,7 @@
   .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); flex: 0 0 auto; }
   .btn-ghost:hover { color: var(--text); border-color: #2f4470; }
 
-  /* Output */
+  /* ── Verdict card (green / amber / red) ──────────────────────── */
   .verdict {
     border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
     border: 1px solid var(--line); background: var(--panel);
@@ -99,6 +134,7 @@
   .verdict.red { border-color: rgba(255,93,108,.45); background: linear-gradient(180deg, rgba(255,93,108,.08), var(--panel)); }
   .verdict.red .tag { background: rgba(255,93,108,.15); color: var(--red); }
 
+  /* ── Stat tiles (Pc, overlap, time, radar, fuel, risk) ───────── */
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 16px; }
   .stat {
     background: var(--panel); border: 1px solid var(--line);
@@ -109,6 +145,7 @@
   .stat .s { font-size: 11.5px; color: #5f719b; margin-top: 3px; }
   .v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
 
+  /* ── Decision trace (the numbered Input → Logic → Result steps) ─ */
   .logic {
     background: #0a1120; border: 1px solid var(--line);
     border-radius: 12px; padding: 16px; margin-bottom: 16px;
@@ -130,6 +167,7 @@
   .step .txt { color: var(--muted); line-height: 1.5; }
   .step .txt b { color: var(--text); }
 
+  /* ── "Next checks" list ──────────────────────────────────────── */
   .checks { list-style: none; }
   .checks li {
     padding: 9px 12px; margin-bottom: 8px; border-radius: 9px;
@@ -141,11 +179,15 @@
     font-size: 12px; color: var(--accent); text-transform: uppercase;
     letter-spacing: 1.2px; margin: 18px 0 10px;
   }
+
+  /* ── Assumptions / notes boxes ───────────────────────────────── */
   .limits {
     background: rgba(79,209,255,.05); border: 1px solid rgba(79,209,255,.25);
     border-radius: 12px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
   }
   .limits b { color: var(--text); }
+
+  /* ── Decision-flow strip at the bottom of the result ─────────── */
   .tree {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     font-size: 12.5px; color: var(--muted); background: #0a1120;
@@ -159,13 +201,24 @@
   .tree .node.out-amber { border-color: var(--amber); color: var(--amber); }
   .tree .node.out-red { border-color: var(--red); color: var(--red); }
   .tree .arrow { color: #3a4c74; }
+
+  /* ── Footer ──────────────────────────────────────────────────── */
   .footer-note {
     margin-top: 26px; text-align: center; color: #4a5a80; font-size: 12px;
   }
 </style>
 </head>
 <body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PART 2 · PAGE STRUCTURE — what the page contains.
+     Two cards side by side: the input form (left) and the empty
+     result box (right). JavaScript fills #output when you press
+     "▶ Analyze Alert".
+     ══════════════════════════════════════════════════════════════ -->
 <div class="wrap">
+
+  <!-- ── Page header ───────────────────────────────────────────── -->
   <header class="top">
     <div class="brand">
       <h1>Meghna-Sat 1 — Close-Approach Monitor</h1>
@@ -175,7 +228,11 @@
   </header>
 
   <div class="grid">
-    <!-- INPUTS -->
+
+    <!-- ── SECTION 01 · INPUT FORM ───────────────────────────────
+         The 9 values an operator would read off a real CDM alert.
+         Defaults = the official CDM-2026-884 case (Starter Pack).
+         ─────────────────────────────────────────────────────── -->
     <div class="card">
       <h2>01 · Alert Inputs</h2>
       <div class="field">
@@ -230,6 +287,8 @@
           <input id="mission" type="number" value="18" min="0" step="0.5" />
         </div>
       </div>
+
+      <!-- Buttons: Analyze runs the logic, ↺ restores the case study -->
       <div class="btns">
         <button class="btn-primary" onclick="analyze()">▶ Analyze Alert</button>
         <button class="btn-ghost" onclick="resetCase()" title="Restore CDM-2026-884 defaults">↺</button>
@@ -239,7 +298,10 @@
       </p>
     </div>
 
-    <!-- OUTPUT -->
+    <!-- ── SECTION 02 · RESULT BOX ───────────────────────────────
+         Empty on load. JavaScript writes the verdict card, stats,
+         decision trace and next checks in here (see analyze()).
+         ─────────────────────────────────────────────────────── -->
     <div class="card">
       <h2>02 · Risk Readout &amp; Recommendation</h2>
       <div id="output"></div>
@@ -249,19 +311,39 @@
   <p class="footer-note">Built for Track A · Public repo required · AI/Tool disclosure included in README.md</p>
 </div>
 
+<!-- ╔══════════════════════════════════════════════════════════════════╗
+     PART 3 · THE DECISION LOGIC — this is where the tool "thinks"      ║
+     ║
+     Everything runs in the browser. No server, no backend, no APIs.    ║
+     ║
+     READ IN THIS ORDER:                                                ║
+       1. CONFIG       — the threshold numbers the team chose           ║
+       2. VALIDATION   — reject impossible numbers BEFORE deciding     ║
+       3. HELPERS      — tiny functions that format numbers for screen  ║
+       4. analyze()    — the main event: 3 tests → 1 of 3 verdicts     ║
+       5. resetCase()  — restores the official CDM-2026-884 values     ║
+     ╚══════════════════════════════════════════════════════════════════╝ -->
 <script>
-// ---- Decision engine -------------------------------------------------
-// NASA-style maneuver-planning threshold: Pc >= 1 in 10,000 (1e-4)
-const PC_THRESHOLD = 1e-4;
-const EXTREME_PC = 1e-2;      // team escalation line: Pc ≥ 1 in 100 → burn without waiting
-const RADAR_MARGIN_MIN = 2;   // hours of spare time after fresh radar, before burn deadline
-const CRITICAL_DEADLINE = 6;  // hours from now considered "critical time pressure"
-const FUEL_MIN = 10;          // % fuel below which a burn is very costly
 
-// ---- Input validation -------------------------------------------------
-// The tool only runs on physically valid alert values. Out-of-range or
-// missing inputs are rejected with a clear message instead of producing
-// nonsense output (e.g. negative uncertainty, Pc > 1, fuel > 100%).
+// ─────────────────────────────────────────────────────────────────────
+//  1 · CONFIG — the rules the team decided on.
+//  If you change one of these five numbers, the tool's behaviour
+//  changes. Nothing else in the file needs touching.
+// ─────────────────────────────────────────────────────────────────────
+const PC_THRESHOLD = 1e-4;      // NASA-style rule: Pc ≥ 1 in 10,000 → plan a maneuver
+const EXTREME_PC = 1e-2;        // team escalation line: Pc ≥ 1 in 100 → burn WITHOUT waiting
+const RADAR_MARGIN_MIN = 2;     // hours of spare time we demand after fresh radar, before deadline
+const CRITICAL_DEADLINE = 6;    // hours from now that count as "critical time pressure"
+const FUEL_MIN = 10;            // % fuel below which a burn is considered very costly
+
+// ─────────────────────────────────────────────────────────────────────
+//  2 · INPUT VALIDATION — sanity-check the form BEFORE any deciding.
+//  A judge can type anything, so we refuse physically impossible
+//  values (negative uncertainty, Pc > 1, fuel > 100%, empty fields)
+//  with a clear error card instead of showing nonsense results.
+//
+//  RULES = one row per input field: what to check (min / max).
+// ─────────────────────────────────────────────────────────────────────
 const RULES = [
   { id: "cdm",      label: "Alert ID",              type: "text" },
   { id: "tca",      label: "Time to TCA",           min: 0 },
@@ -274,47 +356,67 @@ const RULES = [
   { id: "mission",  label: "Scheduled mission",     min: 0 },
 ];
 
+// Returns an array of error messages. Empty array = all inputs OK.
 function validateInputs() {
   const errors = [];
   for (const r of RULES) {
     const raw = document.getElementById(r.id).value.trim();
-    if (r.type === "text") {
+    if (r.type === "text") {                       // text fields: just not empty
       if (raw === "") errors.push(`<b>${r.label}:</b> cannot be empty`);
       continue;
     }
     if (raw === "") { errors.push(`<b>${r.label}:</b> enter a number`); continue; }
     const v = parseFloat(raw);
     if (isNaN(v)) { errors.push(`<b>${r.label}:</b> "${raw}" is not a valid number`); continue; }
-    if (r.min !== undefined && v < r.min) {
+    if (r.min !== undefined && v < r.min) {        // below allowed minimum (e.g. negative)
       errors.push(`<b>${r.label}:</b> must be ${r.min === 0 ? "0 or more" : r.min + " or more"} — you entered ${v}`); continue;
     }
-    if (r.max !== undefined && v > r.max) {
+    if (r.max !== undefined && v > r.max) {        // above allowed maximum (e.g. Pc > 1)
       errors.push(`<b>${r.label}:</b> must be between ${r.min} and ${r.max} — you entered ${v}`); continue;
     }
   }
   return errors;
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  3 · HELPERS — small formatting functions (display only, no logic)
+// ─────────────────────────────────────────────────────────────────────
+
+// Read one input field as a number (empty/garbage → 0)
 function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
 
+// 0.00085 → "8.50 × 10⁻⁴"  (scientific notation for tiny probabilities)
 function fmtSci(x) {
   if (x === 0) return "0";
   const e = Math.floor(Math.log10(Math.abs(x)));
   const m = (x / Math.pow(10, e)).toFixed(2);
   return m + " × 10" + sup(e);
 }
+// Make superscript characters: -4 → ⁻⁴
 function sup(n) {
   const map = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
                 "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
   return String(n).split("").map(c => map[c] || c).join("");
 }
+// 0.00085 → "1 in 1,176"  (plain-language odds for the operator)
 function ratio(x) {
   if (x <= 0) return "no risk";
   return "1 in " + Math.round(1 / x).toLocaleString();
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  4 · analyze() — THE MAIN FUNCTION.
+//  Runs when the page loads and every time "▶ Analyze Alert" is pressed.
+//
+//  Step A  validate input → stop here with an error card if invalid
+//  Step B  read the 9 values from the form
+//  Step C  run the 3 tests (overlap / threshold / timing)
+//  Step D  pick ONE of the 3 verdicts (green / amber / red)
+//  Step E  render everything into the result box
+// ─────────────────────────────────────────────────────────────────────
 function analyze() {
-  // Validate before running — reject physically impossible values
+
+  // ── STEP A · validate first — never decide on impossible numbers ──
   const errors = validateInputs();
   if (errors.length) {
     document.getElementById("output").innerHTML = `
@@ -327,37 +429,42 @@ function analyze() {
           ${errors.map(e => `<li>${e}</li>`).join("")}
         </ul>
       </div>`;
-    return;
+    return;   // ← stop: nothing else runs until the inputs are fixed
   }
 
+  // ── STEP B · read the 9 alert values from the form ────────────────
   const cdm = document.getElementById("cdm").value || "CDM-2026-884";
   const sat = document.getElementById("sat").value;
   const intruder = document.getElementById("intruder").value;
   const tca = num("tca"), miss = num("miss"), unc = num("unc"), pc = num("pc");
   const fuel = num("fuel"), deadline = num("deadline"), radar = num("radar"), mission = num("mission");
 
-  // ---- Checks --------------------------------------------------------
-  const overlap = miss < unc;                       // predicted miss inside uncertainty band
-  const pcAbove = pc >= PC_THRESHOLD;               // above NASA 1-in-10,000 threshold
-  const radarBeforeDeadline = radar < deadline;      // fresh radar arrives before upload deadline
-  const radarMargin = deadline - radar;             // spare hours after radar before deadline
-  const timeCritical = deadline <= CRITICAL_DEADLINE;
-  const fuelOk = fuel >= FUEL_MIN;
-  const missionBeforeTca = mission < tca;
+  // ── STEP C · THE 3 TESTS — simple yes/no questions about the alert ─
+  const overlap = miss < unc;                  // TEST ①: paths overlap? (miss inside the ±uncertainty bubble)
+  const pcAbove = pc >= PC_THRESHOLD;          // TEST ②: Pc above 1 in 10,000? (maneuver-planning threshold)
+  const radarBeforeDeadline = radar < deadline; // TEST ③a: does fresh radar arrive before the upload deadline?
+  const radarMargin = deadline - radar;         //          spare hours between radar arrival and deadline
+  const timeCritical = deadline <= CRITICAL_DEADLINE;  // deadline itself is dangerously close
+  const fuelOk = fuel >= FUEL_MIN;              // enough fuel for a burn to be reasonable
+  const missionBeforeTca = mission < tca;       // does the flood-mapping pass clash with TCA?
 
-  // ---- Tiered decision ----------------------------------------------
-  // Order: extreme Pc → burn first; then no-time-to-wait → burn;
-  // then below-threshold → monitor; otherwise → prep & wait (radar has margin).
-  const extremePc = pc >= EXTREME_PC;              // ≥ 1 in 100: burn without waiting
+  // ── STEP D · PICK THE VERDICT — checked strictly in this order: ────
+  //   1) extreme Pc        → RED    burn now, don't wait for anything
+  //   2) Pc above + no time → RED    radar won't make it in time
+  //   3) Pc below threshold → GREEN  monitor only
+  //   4) everything else    → AMBER  radar is coming with margin → wait for it
+  const extremePc = pc >= EXTREME_PC;          // Pc ≥ 1 in 100: burn without waiting
   const timingBad = !radarBeforeDeadline || radarMargin < RADAR_MARGIN_MIN || timeCritical;
   let level, title, why;
-  if (extremePc) {
+
+  if (extremePc) {                             // ── verdict 1: extreme risk ──
     level = "red";
     title = "IMMEDIATE AVOIDANCE BURN";
     why = "Collision probability is <b>extreme</b> — " + fmtSci(pc) + " (" + ratio(pc) +
           "), at or above our 1-in-100 escalation line. At this risk level the chance of losing " +
           "the satellite outweighs the fuel cost of burning now, so do not wait for fresh radar.";
-  } else if (pcAbove && timingBad) {
+
+  } else if (pcAbove && timingBad) {            // ── verdict 2: risk + no time to wait ──
     level = "red";
     title = "IMMEDIATE AVOIDANCE BURN";
     why = "Pc is above threshold" +
@@ -365,7 +472,8 @@ function analyze() {
           ", but fresh radar will not arrive safely before the burn upload deadline" +
           (timeCritical ? " and time pressure is critical" : "") +
           ". Waiting risks missing the upload window — plan the avoidance burn now.";
-  } else if (!pcAbove) {
+
+  } else if (!pcAbove) {                        // ── verdict 3: risk too low to act ──
     level = "green";
     title = "MONITOR ONLY";
     why = overlap
@@ -374,7 +482,8 @@ function analyze() {
         "tracking — the next radar pass will refine both numbers."
       : "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
         "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
-  } else {
+
+  } else {                                     // ── verdict 4: risk real, but radar arrives in time ──
     level = "amber";
     title = "PREP &amp; WAIT FOR FRESH RADAR";
     why = "Pc is above threshold" +
@@ -384,7 +493,7 @@ function analyze() {
           "radar pass to shrink uncertainty, then re-run this tool before the deadline.";
   }
 
-  // ---- Fuel / mission notes ------------------------------------------
+  // ── Supporting notes shown under the verdict ───────────────────────
   const fuelNote = fuelOk
     ? "Fuel at " + fuel + "% — an avoidance burn is feasible but each burn cuts ~2 months of mission life."
     : "Fuel at " + fuel + "% — below " + FUEL_MIN + "%; a burn is very costly. Justify carefully before committing.";
@@ -394,25 +503,28 @@ function analyze() {
       " h TCA window — expect the pass to be affected if a burn is ordered."
     : "Scheduled mission task occurs after TCA; no direct conflict in this scenario.";
 
-  // ---- Next checks ----------------------------------------------------
+  // ── "Next checks" — the operator's to-do list after this verdict ──
   const nextChecks = [];
   if (radarBeforeDeadline && level !== "red") {
+    // We are waiting for radar: re-run the tool when it arrives
     nextChecks.push("Receive the fresh radar update at <b>T+" + radar + " h</b> and re-enter the new miss distance, uncertainty and Pc.");
     nextChecks.push("If uncertainty still overlaps the miss distance and Pc stays ≥ " + fmtSci(PC_THRESHOLD) +
                     ", switch to <b>Immediate Avoidance Burn</b> before T+" + deadline + " h.");
     nextChecks.push("Upload the burn command no later than <b>" + deadline + " h from now</b> (12 h before TCA).");
   } else {
+    // No time to wait: act now
     nextChecks.push("Stage the avoidance burn immediately — upload window closes in <b>" + deadline + " h</b>.");
     nextChecks.push("Confirm thruster health and fuel margin before committing the burn (ΔV cost ~2 months mission life).");
   }
   nextChecks.push("Log the decision, inputs and timestamp in the shift handover for the next operator.");
   if (fuelOk) nextChecks.push("Notify the mission-planning desk that the " + mission + " h flood-mapping pass may need re-scheduling.");
 
-  // ---- Stats ----------------------------------------------------------
+  // ── Color coding for the stat tiles (ok = green, bad = red) ────────
   const pcClass = pcAbove ? "bad" : "ok";
   const uncClass = overlap ? "bad" : "ok";
   const radarClass = radarBeforeDeadline && !timeCritical ? "ok" : "bad";
 
+  // ── STEP E · RENDER — build the whole result card as one HTML string ─
   document.getElementById("output").innerHTML = `
     <div class="verdict ${level}">
       <span class="tag">${level === "green" ? "● LOW RISK" : level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
@@ -514,9 +626,14 @@ function analyze() {
     </div>
   `;
 
+  // Scroll the result into view so the operator sees the verdict
   document.getElementById("output").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  5 · resetCase() — restore the official CDM-2026-884 case study
+//  values (from the Starter Pack) and re-run the analysis.
+// ─────────────────────────────────────────────────────────────────────
 function resetCase() {
   document.getElementById("cdm").value = "CDM-2026-884";
   document.getElementById("sat").value = "Meghna-Sat 1 (LEO 540 km)";
@@ -532,7 +649,7 @@ function resetCase() {
   analyze();
 }
 
-// Run the common case on load
+// ── On page load: show the common case immediately ───────────────────
 analyze();
 </script>
 </body>
