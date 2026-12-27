@@ -130,14 +130,14 @@ Every input combination gives a coherent answer — 11 tested scenarios, all pas
 
 ## MODULE 7: The tech (30-second version)
 
-- **Split files, three languages:** `index.html` = structure,
-  `styles.css` = looks, `js/logic.js` + `js/app.js` = the thinking.
-  Preset data lives in `js/scenarios.js`.
+- **One file** (`index.html`), three languages inlined: **HTML** = structure,
+  **CSS** (`<style>` block) = looks, **JavaScript** (`<script>` blocks:
+  logic, scenarios, app) = the thinking. Downloading this one file is enough.
 - **No backend, no server, no NASA connection** — everything runs in the
   browser. Type → click → results instantly. Nothing can crash on stage.
-- The logic lives in `CDMLogic.decide()` (`js/logic.js`): validate →
-  read inputs → 3 tests → pick verdict; `js/app.js` renders cards 02–06
-  plus the live encounter-plane visual in card 03.
+- The logic lives in `CDMLogic.decide()` (the inlined logic section):
+  validate → read inputs → 3 tests → pick verdict; the inlined app section
+  renders cards 02–06 plus the live encounter-plane visual in card 03.
 - **GitHub Pages** hosts it free; the repo carries continuous milestone
   commits (rubric A5), all before the Dec 31 deadline.
 - **AI assisted with code; humans decided everything** — disclosed in README.

@@ -13,7 +13,7 @@ This tool turns the raw alert into a **clear risk readout + recommended action**
 
 ## How to run
 
-The tool is built from plain HTML/CSS/JS files (see file map below) — no build step, no dependencies, works offline.
+The tool is a **single self-contained HTML file** (structure, styles and logic inlined) — no build step, no dependencies, works offline. Downloading this one file is enough. (The split-file source — `index.html` + `styles.css` + `js/` — lives on the `UI-Asim` branch of `github.com/not-Raid/APHELION-16`.)
 
 1. Clone or download this repository.
 2. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari).
@@ -21,17 +21,13 @@ The tool is built from plain HTML/CSS/JS files (see file map below) — no build
 4. Click **▶ Analyze Alert** (or edit inputs and re-run) to see the risk readout, decision trace and next checks.
 5. Click **↺** to restore the official CDM-2026-884 defaults at any time.
 
-> Works fully offline — open `index.html` directly from disk (keep `styles.css` and `js/` beside it), no server required.
+> Works fully offline — open `index.html` directly from disk, no server required.
 
 ## File map
 
 | File | Role |
 |---|---|
-| `index.html` | Page structure (numbered cards 01–06) |
-| `styles.css` | Astronomy night-sky theme and layout |
-| `js/logic.js` | Decision engine: validation + 3 tests + verdict table (pure logic, no DOM) |
-| `js/scenarios.js` | Preset data (official CDM-2026-884 case + 2 labeled examples) |
-| `js/app.js` | Screen code: rendering cards 02–06 + live encounter-plane visual |
+| `index.html` | Complete tool in one file: page structure + astronomy styles + decision logic + presets + live encounter visual (all inlined) |
 | `STUDY_GUIDE.md` | Presenter study guide (logic walk-through, glossary, self-test) |
 
 ## Decision logic (Input → Decision Logic → Recommendation)

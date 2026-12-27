@@ -15,7 +15,366 @@
   03 risk snapshot + encounter visual → 04 decision logic →
   05 next checks → 06 notes & limits
 -->
-<link rel="stylesheet" href="styles.css" />
+<style>
+/* ===== styles.css (inlined: single-file build) ===== */
+/* ════════════════════════════════════════════════════════════════
+   styles.css — HOW THE PAGE LOOKS (colors, layout, decoration)
+   ─────────────────────────────────────────────────────────────────
+   Bright, clean space theme: light sky background with a subtle
+   star field, white cards, deep-navy text, blue accents.
+   Nothing in this file affects how the tool DECIDES anything.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Palette (3 verdict colors + neutrals) ─────────────────────── */
+:root {
+  --bg: #eef4ff;
+  --panel: #ffffff;
+  --line: #e0e9f8;
+  --text: #101c38;
+  --muted: #55688c;
+  --accent: #1677ff;
+  --accent-2: #00b8ff;
+  --green: #00a868;   /* Monitor Only        */
+  --amber: #e08600;   /* Prep & Wait         */
+  --red: #e5484d;     /* Immediate Burn      */
+  --radius: 16px;
+  --shadow: 0 18px 42px rgba(2, 6, 24, .45);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Page base: deep-space sky (nebula washes under the SVG sky) ── */
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 28px 18px 60px;
+  background:
+    radial-gradient(900px 520px at 12% 8%, rgba(124, 58, 237, .20) 0%, transparent 60%),
+    radial-gradient(800px 480px at 88% 28%, rgba(0, 150, 255, .16) 0%, transparent 60%),
+    radial-gradient(700px 500px at 55% 85%, rgba(0, 200, 190, .10) 0%, transparent 60%),
+    linear-gradient(180deg, #040918 0%, #081a3d 45%, #050f28 100%);
+  background-color: #050b1d;
+}
+/* Fixed astronomy sky illustration behind everything (stars,
+   constellations, ringed planet, Earth limb) — see index.html */
+.space-bg {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.wrap { max-width: 1080px; margin: 0 auto; position: relative; z-index: 1; }
+
+/* ── Header (title + CDM badge) ────────────────────────────────── */
+header.top {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  justify-content: space-between; margin-bottom: 16px;
+}
+.brand h1 {
+  font-size: 26px; letter-spacing: .5px;
+  background: linear-gradient(90deg, #ffffff, #8ec9ff, #38b6ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.brand p { color: #b9cdf2; font-size: 13px; margin-top: 4px; }
+.badge {
+  font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(155,200,255,.45); color: #bfe0ff; background: rgba(13,34,74,.72);
+}
+/* ── Header orbit illustration (Earth + satellite orbit) ───────── */
+.orbit-art { flex: 0 0 auto; filter: drop-shadow(0 6px 14px rgba(23,50,110,.18)); }
+@media (max-width: 760px) { .orbit-art { display: none; } }
+
+/* ── Flow bar: the page's reading order at a glance ────────────── */
+.flowbar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  background: #ffffff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+  font-size: 12.5px; color: var(--muted);
+}
+.flowbar b { color: var(--accent); font-weight: 700; }
+.flowbar .sep { color: #b6c2dd; font-weight: 700; }
+
+/* ── Numbered cards stacked top to bottom ──────────────────────── */
+.results { display: flex; flex-direction: column; gap: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.card h2 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--accent); margin-bottom: 16px;
+  padding-bottom: 10px; border-bottom: 2px solid #eaf3ff;
+}
+
+/* ── Input form grids (3 text fields, then 8 numeric fields) ───── */
+.fields-grid { display: grid; gap: 12px 14px; margin-bottom: 16px; }
+.fields-3 { grid-template-columns: repeat(3, 1fr); }
+.fields-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .fields-3, .fields-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .fields-3, .fields-4 { grid-template-columns: 1fr; } }
+.fields-grid .field { margin-bottom: 0; }
+
+.field label {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px;
+}
+.field label span { color: #98a5c4; font-weight: 400; text-align: right; }
+.field input, .field select {
+  width: 100%; background: #f7f9ff; color: var(--text);
+  border: 1.5px solid #dde5f5; border-radius: 10px;
+  padding: 9px 11px; font-size: 14px; font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22,119,255,.15);
+}
+
+/* ── Scenario preset chips ─────────────────────────────────────── */
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip {
+  flex: 0 0 auto; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 8px 14px; border-radius: 999px; color: var(--accent);
+  background: #eef5ff; border: 1.5px solid #cfe4ff;
+  transition: transform .08s, background .15s;
+}
+.chip:hover { background: #dceeff; }
+.chip:active { transform: scale(.97); }
+.chip.active { background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btns { display: flex; gap: 10px; }
+button {
+  flex: 1; cursor: pointer; font-family: inherit; font-weight: 700;
+  border: none; border-radius: 12px; padding: 13px; font-size: 14px;
+  transition: transform .08s, filter .15s, box-shadow .15s;
+}
+button:active { transform: scale(.98); }
+.btn-primary {
+  flex: 3;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); color: #ffffff;
+  box-shadow: 0 6px 16px rgba(22,119,255,.30);
+}
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(22,119,255,.38); }
+.btn-ghost { background: #ffffff; color: var(--muted); border: 1.5px solid var(--line); flex: 0 0 auto; }
+.btn-ghost:hover { color: var(--accent); border-color: #b9cdf5; }
+
+/* ── Empty placeholder (sections waiting for valid inputs) ─────── */
+.empty {
+  color: var(--muted); font-size: 13.5px; text-align: center;
+  background: #f7f9ff; border: 1.5px dashed #dde5f5;
+  border-radius: 12px; padding: 16px;
+}
+
+/* ── 02 · Verdict card (green / amber / red) ───────────────────── */
+.verdict {
+  border-radius: var(--radius); padding: 20px;
+  border: 1.5px solid var(--line); background: var(--panel);
+  box-shadow: var(--shadow); transition: all .3s;
+}
+.verdict .tag {
+  display: inline-block; font-size: 12px; font-weight: 800;
+  letter-spacing: 1.5px; padding: 5px 13px; border-radius: 999px; margin-bottom: 10px;
+}
+.verdict h3 { font-size: 24px; margin-bottom: 8px; color: var(--text); }
+.verdict p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.verdict.green { border-color: #a5e9c8; background: linear-gradient(180deg, #effcf6, #ffffff); }
+.verdict.green .tag { background: #d6f7ea; color: #067647; }
+.verdict.amber { border-color: #fcd99b; background: linear-gradient(180deg, #fff8ec, #ffffff); }
+.verdict.amber .tag { background: #ffefcf; color: #b45309; }
+.verdict.red { border-color: #f8c2c6; background: linear-gradient(180deg, #fff1f2, #ffffff); }
+.verdict.red .tag { background: #ffe0e3; color: #c81e26; }
+
+/* ── 03 · Stat tiles ───────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; }
+.stat {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 13px; box-shadow: 0 4px 14px rgba(23,50,110,.05);
+}
+.stat .k { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+.stat .v { font-size: 21px; font-weight: 800; margin-top: 5px; color: var(--text); }
+.stat .s { font-size: 11.5px; color: #7c89a8; margin-top: 3px; }
+.v.ok { color: var(--green); } .v.warn { color: var(--amber); } .v.bad { color: var(--red); }
+
+/* ── 03 · Encounter visual (canvas + visual-only sliders) ──────── */
+.viz-note { font-size: 12px; color: #7c89a8; margin: 14px 0 10px; }
+#encounter {
+  width: 100%; height: auto; display: block;
+  background: linear-gradient(180deg, #0b1e42, #12315f);
+  border-radius: 14px; border: 1.5px solid #1d4078;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.35);
+}
+.viz-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media (max-width: 700px) { .viz-controls { grid-template-columns: 1fr; } }
+.viz-controls label {
+  display: flex; justify-content: space-between;
+  font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+}
+.viz-controls label output { color: var(--accent); font-weight: 800; }
+.viz-controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* ── 04 · Decision trace steps ─────────────────────────────────── */
+.logic {
+  background: #f7f9ff; border: 1.5px solid #e8eefb;
+  border-radius: 14px; padding: 16px;
+}
+.logic h4 {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin-bottom: 12px; font-weight: 800;
+}
+.step {
+  display: flex; gap: 12px; padding: 10px 0;
+  border-bottom: 1px dashed #dbe4f5; font-size: 13.5px;
+}
+.step:last-child { border-bottom: none; }
+.step .num {
+  flex: 0 0 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+  box-shadow: 0 3px 8px rgba(22,119,255,.30);
+}
+.step .txt { color: var(--muted); line-height: 1.5; }
+.step .txt b { color: var(--text); }
+
+/* ── Decision-flow strip (under the trace) ─────────────────────── */
+.tree {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  font-size: 12.5px; color: var(--muted); background: #f7f9ff;
+  border: 1.5px solid #e8eefb; border-radius: 14px; padding: 13px; margin-top: 14px;
+}
+.tree .node {
+  padding: 6px 11px; border-radius: 9px; background: #ffffff;
+  border: 1.5px solid var(--line); color: var(--text); font-weight: 700;
+  box-shadow: 0 3px 8px rgba(23,50,110,.05);
+}
+.tree .node.out-green { border-color: #6ee7b7; color: #067647; }
+.tree .node.out-amber { border-color: #fcd34d; color: #b45309; }
+.tree .node.out-red { border-color: #fda4af; color: #c81e26; }
+.tree .arrow { color: #b6c2dd; font-weight: 700; }
+
+/* ── 05 · "Next checks" list ───────────────────────────────────── */
+.checks { list-style: none; }
+.checks li {
+  padding: 9px 12px; margin-bottom: 8px; border-radius: 10px;
+  background: #ffffff; border: 1px solid var(--line);
+  font-size: 13.5px; display: flex; gap: 10px; align-items: flex-start;
+  box-shadow: 0 3px 10px rgba(23,50,110,.04);
+}
+.checks li:last-child { margin-bottom: 0; }
+.checks li::before { content: "▸"; color: var(--accent); font-weight: 700; }
+.section-label {
+  font-size: 12px; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 1.2px; margin: 18px 0 10px; font-weight: 800;
+}
+#out-notes .section-label:first-child { margin-top: 0; }
+
+/* ── 06 · Assumptions / notes boxes ────────────────────────────── */
+.limits {
+  background: #f4f9ff; border: 1.5px solid #d9e8ff;
+  border-radius: 14px; padding: 15px; font-size: 13px; color: var(--muted); line-height: 1.6;
+}
+.limits b { color: var(--text); }
+
+/* ── Footer ────────────────────────────────────────────────────── */
+.footer-note {
+  margin-top: 26px; text-align: center; color: #9db9e8; font-size: 12px;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ASTRONOMY CARD THEME — dark glass cards over the night sky.
+   Presentation only: every rule below restyles existing elements.
+   No logic, structure or IDs change.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Cards + flow bar: frosted deep-navy glass ─────────────────── */
+.card {
+  background: linear-gradient(180deg, rgba(18,38,78,.92), rgba(9,20,46,.95));
+  border-color: rgba(140,190,255,.28);
+  color: #e6efff;
+  backdrop-filter: blur(6px);
+}
+.card h2 { color: #7cc4ff; border-bottom-color: rgba(140,190,255,.25); }
+.flowbar {
+  background: rgba(10,24,54,.88);
+  border-color: rgba(140,190,255,.30);
+  color: #9db4dd;
+  backdrop-filter: blur(6px);
+}
+.flowbar b { color: #8ec9ff; }
+
+/* ── Form controls on dark ─────────────────────────────────────── */
+.field label { color: #a9c0e8; }
+.field label span { color: #7e93bd; }
+.field input, .field select {
+  background: rgba(6,14,34,.75);
+  color: #eef5ff;
+  border-color: rgba(140,190,255,.35);
+}
+.field input::placeholder { color: #5f7bab; }
+.chip {
+  background: rgba(22,119,255,.14);
+  border-color: rgba(140,190,255,.40);
+  color: #8ec9ff;
+}
+.chip:hover { background: rgba(22,119,255,.26); }
+.chip.active {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  color: #ffffff; border-color: transparent;
+}
+.btn-ghost {
+  background: rgba(255,255,255,.04);
+  color: #b9cdf2;
+  border-color: rgba(140,190,255,.35);
+}
+.btn-ghost:hover { color: #ffffff; border-color: #8ec9ff; background: rgba(22,119,255,.18); }
+.empty {
+  color: #9db4dd;
+  background: rgba(6,14,34,.50);
+  border-color: rgba(140,190,255,.35);
+}
+
+/* ── Verdict card (tinted dark glass) ──────────────────────────── */
+.verdict h3 { color: #ffffff; }
+.verdict p { color: #b9cdf2; }
+.verdict.green { border-color: rgba(47,224,165,.50); background: linear-gradient(180deg, rgba(0,168,104,.20), rgba(9,20,46,.92)); }
+.verdict.green .tag { background: rgba(47,224,165,.18); color: #5eeab5; }
+.verdict.amber { border-color: rgba(255,181,69,.50); background: linear-gradient(180deg, rgba(224,134,0,.18), rgba(9,20,46,.92)); }
+.verdict.amber .tag { background: rgba(255,181,69,.18); color: #ffc76e; }
+.verdict.red { border-color: rgba(255,122,130,.55); background: linear-gradient(180deg, rgba(229,72,77,.18), rgba(9,20,46,.92)); }
+.verdict.red .tag { background: rgba(255,122,130,.18); color: #ffa3ab; }
+
+/* ── Stat tiles + visualization captions ───────────────────────── */
+.stat { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); }
+.stat .k { color: #9db4dd; }
+.stat .v { color: #ffffff; }
+.stat .s { color: #7e93bd; }
+.v.ok { color: #2fe0a5; }
+.v.warn { color: #ffb545; }
+.v.bad { color: #ff7a82; }
+.viz-note { color: #93a9d4; }
+.viz-controls label { color: #a9c0e8; }
+.viz-controls label output { color: #7cc4ff; }
+
+/* ── Decision trace, flow strip, checks, notes ─────────────────── */
+.logic { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); }
+.logic h4 { color: #7cc4ff; }
+.step { border-bottom-color: rgba(140,190,255,.18); }
+.step .txt { color: #a9c0e8; }
+.step .txt b { color: #ffffff; }
+.tree { background: rgba(4,10,28,.60); border-color: rgba(140,190,255,.25); color: #9db4dd; }
+.tree .node { background: rgba(255,255,255,.05); border-color: rgba(140,190,255,.30); color: #e6efff; }
+.tree .node.out-green { border-color: rgba(94,234,181,.55); color: #5eeab5; }
+.tree .node.out-amber { border-color: rgba(255,199,110,.55); color: #ffc76e; }
+.tree .node.out-red { border-color: rgba(255,163,171,.55); color: #ffa3ab; }
+.checks li { background: rgba(255,255,255,.045); border-color: rgba(140,190,255,.22); color: #cfe0fa; }
+.section-label { color: #7cc4ff; }
+.limits { background: rgba(38,110,220,.13); border-color: rgba(140,190,255,.32); color: #a9c0e8; }
+.limits b { color: #ffffff; }
+
+</style>
 </head>
 <body>
 
@@ -311,8 +670,691 @@
 </div>
 
 <!-- Scripts, in dependency order: logic → data → screen code -->
-<script src="js/logic.js"></script>
-<script src="js/scenarios.js"></script>
-<script src="js/app.js"></script>
+<script>
+/* ===== js/logic.js (inlined) ===== */
+// ═══════════════════════════════════════════════════════════════════
+//  logic.js — THE DECISION ENGINE (pure logic, no page/DOM code here)
+//  ───────────────────────────────────────────────────────────────────
+//  This file only answers questions like "does the path overlap?" and
+//  "which verdict does that lead to?". It never touches the screen.
+//  app.js asks questions here; scenarios.js supplies data here.
+//
+//  RULES THE TEAM CHOSE (config block below):
+//    • Pc threshold  1×10⁻⁴ (1 in 10,000) — Starter Pack / NASA reference
+//    • Extreme Pc    1×10⁻² (1 in 100)    — our escalation line: burn now
+//    • Radar margin  ≥ 2 h spare after fresh radar, before the deadline
+//    • Critical time deadline ≤ 6 h away counts as critical pressure
+//    • Fuel floor    below 10% a burn is very costly
+// ═══════════════════════════════════════════════════════════════════
+
+window.CDMLogic = (() => {
+  "use strict";
+
+  // ── 1 · CONFIG — the team's threshold choices ─────────────────────
+  const PC_THRESHOLD = 1e-4;     // 1 in 10,000 → maneuver planning begins
+  const EXTREME_PC = 1e-2;       // 1 in 100 → burn without waiting
+  const RADAR_MARGIN_MIN = 2;    // min spare hours needed after radar arrives
+  const CRITICAL_DEADLINE = 6;   // hours: deadline this close = critical pressure
+  const FUEL_MIN = 10;           // % fuel below which a burn is very costly
+
+  // ── 2 · VALIDATION RULES — physically possible ranges per field ───
+  // A judge can type anything; we refuse impossible values (negative
+  // uncertainty, Pc > 1, fuel > 100%, empty) instead of deciding on them.
+  const RULES = [
+    { id: "cdm",      label: "Alert ID",              type: "text" },
+    { id: "tca",      label: "Time to TCA",           min: 0 },
+    { id: "miss",     label: "Predicted miss",        min: 0 },
+    { id: "unc",      label: "Position uncertainty",  min: 0 },
+    { id: "pc",       label: "Collision probability", min: 0, max: 1 },
+    { id: "fuel",     label: "Fuel remaining",        min: 0, max: 100 },
+    { id: "deadline", label: "Burn upload deadline",  min: 0 },
+    { id: "radar",    label: "Next fresh radar",      min: 0 },
+    { id: "mission",  label: "Scheduled mission",     min: 0 },
+  ];
+
+  // validate(rawValues) → array of human-readable error strings.
+  // Empty array = every input is physically valid.
+  // rawValues is { fieldId: "typed string", ... } straight from the form.
+  function validate(rawValues) {
+    const errors = [];
+    for (const r of RULES) {
+      const raw = String(rawValues[r.id] ?? "").trim();
+      if (r.type === "text") {
+        if (raw === "") errors.push(`<b>${r.label}:</b> cannot be empty`);
+        continue;
+      }
+      if (raw === "") { errors.push(`<b>${r.label}:</b> enter a number`); continue; }
+      const v = parseFloat(raw);
+      if (isNaN(v)) { errors.push(`<b>${r.label}:</b> "${raw}" is not a valid number`); continue; }
+      if (r.min !== undefined && v < r.min) {
+        errors.push(`<b>${r.label}:</b> must be ${r.min === 0 ? "0 or more" : r.min + " or more"} — you entered ${v}`);
+        continue;
+      }
+      if (r.max !== undefined && v > r.max) {
+        errors.push(`<b>${r.label}:</b> must be between ${r.min} and ${r.max} — you entered ${v}`);
+        continue;
+      }
+    }
+    return errors;
+  }
+
+  // ── 3 · HELPERS — number formatting for display only ──────────────
+  // 0.00085 → "8.50 × 10⁻⁴" (scientific notation for tiny probabilities)
+  function fmtSci(x) {
+    if (x === 0) return "0";
+    const e = Math.floor(Math.log10(Math.abs(x)));
+    const m = (x / Math.pow(10, e)).toFixed(2);
+    return m + " × 10" + sup(e);
+  }
+  function sup(n) {
+    const map = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+                  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+    return String(n).split("").map(c => map[c] || c).join("");
+  }
+  // 0.00085 → "1 in 1,176" (plain-language odds)
+  function ratio(x) {
+    if (x <= 0) return "no risk";
+    return "1 in " + Math.round(1 / x).toLocaleString();
+  }
+
+  // ── 4 · decide(v) — THE 3 TESTS + VERDICT TABLE ───────────────────
+  // v = numbers read from the form:
+  //   { tca, miss, unc, pc, fuel, deadline, radar, mission }
+  // Returns everything the screen needs: the verdict (green/amber/red),
+  // plus each test's result so the decision trace can explain itself.
+  //
+  // Test ① overlap?      miss < uncertainty  (paths may intersect)
+  // Test ② threshold?    Pc ≥ 1×10⁻⁴         (planning required?)
+  //        extreme?      Pc ≥ 1×10⁻²         (1 in 100 → burn at once)
+  // Test ③ timing?       radar before deadline, margin ≥ 2 h, not critical
+  //
+  // Verdict table (first match wins, top to bottom):
+  //   extreme Pc                    → RED    burn now
+  //   Pc above + timing bad         → RED    burn now (no time to wait)
+  //   Pc below threshold            → GREEN  monitor only
+  //   Pc above + timing OK          → AMBER  prep & wait for fresh radar
+  function decide(v) {
+    const { tca, miss, unc, pc, fuel, deadline, radar, mission } = v;
+
+    // Test ① — do the predicted paths overlap within the uncertainty?
+    const overlap = miss < unc;
+
+    // Test ② — is Pc above the maneuver-planning threshold?
+    const pcAbove = pc >= PC_THRESHOLD;
+    const extremePc = pc >= EXTREME_PC;
+
+    // Test ③ — will fresh radar arrive safely before the deadline?
+    const radarBeforeDeadline = radar < deadline;
+    const radarMargin = deadline - radar;               // spare hours after radar
+    const timeCritical = deadline <= CRITICAL_DEADLINE; // deadline dangerously close
+    const timingBad = !radarBeforeDeadline ||
+                      radarMargin < RADAR_MARGIN_MIN ||
+                      timeCritical;
+
+    const fuelOk = fuel >= FUEL_MIN;
+    const missionBeforeTca = mission < tca;
+
+    // ── Verdict table ────────────────────────────────────────────────
+    let level, title, why;
+    if (extremePc) {
+      level = "red";
+      title = "IMMEDIATE AVOIDANCE BURN";
+      why = "Collision probability is <b>extreme</b> — " + fmtSci(pc) + " (" + ratio(pc) +
+            "), at or above our 1-in-100 escalation line. At this risk level the chance of losing " +
+            "the satellite outweighs the fuel cost of burning now, so do not wait for fresh radar.";
+    } else if (pcAbove && timingBad) {
+      level = "red";
+      title = "IMMEDIATE AVOIDANCE BURN";
+      why = "Pc is above threshold" +
+            (overlap ? " <i>and</i> the uncertainty bubble overlaps the predicted miss" : "") +
+            ", but fresh radar will not arrive safely before the burn upload deadline" +
+            (timeCritical ? " and time pressure is critical" : "") +
+            ". Waiting risks missing the upload window — plan the avoidance burn now.";
+    } else if (!pcAbove) {
+      level = "green";
+      title = "MONITOR ONLY";
+      why = overlap
+        ? "Pc is <b>below</b> the 1-in-10,000 maneuver-planning threshold, so no avoidance action is " +
+          "warranted even though the uncertainty bubble still overlaps the predicted miss. Keep " +
+          "tracking — the next radar pass will refine both numbers."
+        : "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
+          "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
+    } else {
+      level = "amber";
+      title = "PREP & WAIT FOR FRESH RADAR";
+      why = "Pc is above threshold" +
+            (overlap ? " and the uncertainty bubble overlaps the predicted miss" : "") +
+            ", but the next fresh radar update arrives with <b>" + radarMargin.toFixed(1) +
+            " hours to spare</b> before the burn upload deadline. Stage the maneuver, wait for the " +
+            "radar pass to shrink uncertainty, then re-run this tool before the deadline.";
+    }
+
+    return {
+      level, title, why,
+      overlap, pcAbove, extremePc,
+      radarBeforeDeadline, radarMargin, timeCritical, timingBad,
+      fuelOk, missionBeforeTca,
+    };
+  }
+
+  return { PC_THRESHOLD, EXTREME_PC, RADAR_MARGIN_MIN, CRITICAL_DEADLINE, FUEL_MIN,
+           RULES, validate, fmtSci, ratio, decide };
+})();
+
+</script>
+<script>
+/* ===== js/scenarios.js (inlined) ===== */
+// ═══════════════════════════════════════════════════════════════════
+//  scenarios.js — PRESET DATA (the numbers the tool starts from)
+//  ───────────────────────────────────────────────────────────────────
+//  • "common"  = the OFFICIAL CDM-2026-884 case from the Starter Pack.
+//                This is the case every team must demonstrate.
+//  • The other two presets exist only so presenters/teammates can show
+//    the other two verdicts quickly. They are labeled as examples.
+//  • speed / heading are VISUALIZATION controls only (they move the
+//    picture, they never change the decision). Speed default 7.5 km/s
+//    is the LEO relative speed stated in the Starter Pack.
+// ═══════════════════════════════════════════════════════════════════
+
+window.CDM_SCENARIOS = {
+
+  // ── Official common case: CDM-2026-884 (Starter Pack values) ──────
+  common: {
+    label: "CDM-2026-884 · official common case",
+    cdm: "CDM-2026-884",
+    sat: "Meghna-Sat 1 (LEO 540 km)",
+    intruder: "Dead rocket fragment SL-16 DEB (~0.4 m)",
+    tca: 26,          // hours to closest approach
+    miss: 420,        // predicted miss distance, metres
+    unc: 650,         // position uncertainty, ± metres
+    pc: 0.00085,      // collision probability ≈ 1 in 1,176
+    fuel: 18,         // % fuel remaining
+    deadline: 14,     // burn upload deadline (hours from now)
+    radar: 5,         // next fresh radar (hours from now)
+    mission: 18,      // coastal flood-mapping pass (hours from now)
+    speed: 7.5,       // VISUAL ONLY: debris relative speed, km/s
+    heading: 35,      // VISUAL ONLY: debris approach angle, degrees
+  },
+
+  // ── Example preset: a clearly safe pass → MONITOR ONLY ────────────
+  monitor: {
+    label: "Example · safe pass → Monitor Only",
+    cdm: "CDM-EXAMPLE-MONITOR",
+    sat: "Meghna-Sat 1 (LEO 540 km)",
+    intruder: "Catalogued debris fragment",
+    tca: 30, miss: 2000, unc: 400, pc: 0.00001,
+    fuel: 60, deadline: 16, radar: 6, mission: 20,
+    speed: 7.5, heading: 35,
+  },
+
+  // ── Example preset: radar too late → IMMEDIATE AVOIDANCE BURN ─────
+  burn: {
+    label: "Example · radar too late → Immediate Burn",
+    cdm: "CDM-EXAMPLE-BURN",
+    sat: "Meghna-Sat 1 (LEO 540 km)",
+    intruder: "Catalogued debris fragment",
+    tca: 26, miss: 420, unc: 650, pc: 0.00085,
+    fuel: 18, deadline: 14, radar: 20, mission: 18,
+    speed: 7.5, heading: 35,
+  },
+};
+
+</script>
+<script>
+/* ===== js/app.js (inlined) ===== */
+// ═══════════════════════════════════════════════════════════════════
+//  app.js — SCREEN CODE (reads the form, renders cards, draws visual)
+//  ───────────────────────────────────────────────────────────────────
+//  Data flow:  scenarios.js (presets) → fills the form →
+//              logic.js decide()      → verdict + test results →
+//              app.js renders cards 02–06 and the encounter canvas.
+//  The canvas redraws every animation frame from the CURRENT form
+//  values, so miss / uncertainty / heading changes show instantly,
+//  before you even press "Analyze".
+// ═══════════════════════════════════════════════════════════════════
+
+(function () {
+  "use strict";
+  const L = window.CDMLogic;            // js/logic.js
+  const SCEN = window.CDM_SCENARIOS;    // js/scenarios.js
+  const $ = (id) => document.getElementById(id);
+
+  const OFFICIAL_FIELDS = ["cdm", "sat", "intruder", "tca", "miss", "unc",
+                           "pc", "fuel", "deadline", "radar", "mission"];
+
+  // ── Reading the form ───────────────────────────────────────────────
+  function rawValues() {                       // typed strings (for validation)
+    const o = {};
+    for (const id of OFFICIAL_FIELDS) o[id] = $(id).value;
+    return o;
+  }
+  function num(id) {                           // numeric reading (garbage → 0)
+    return parseFloat($(id).value) || 0;
+  }
+  function values() {                          // the 8 decision numbers
+    return {
+      tca: num("tca"), miss: num("miss"), unc: num("unc"), pc: num("pc"),
+      fuel: num("fuel"), deadline: num("deadline"), radar: num("radar"),
+      mission: num("mission"),
+    };
+  }
+
+  // ── Scenario presets → fill the form → analyze ─────────────────────
+  function loadScenario(name) {
+    const s = SCEN[name] || SCEN.common;
+    for (const id of OFFICIAL_FIELDS) $(id).value = s[id];
+    $("speed").value = s.speed;
+    $("heading").value = s.heading;
+    updateSliderLabels();
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.classList.toggle("active", chip.dataset.scenario === name);
+    });
+    analyze();
+  }
+
+  // ── Slider labels (visual-only controls) ───────────────────────────
+  function updateSliderLabels() {
+    $("speed-out").textContent = Number($("speed").value).toFixed(1) + " km/s";
+    $("heading-out").textContent = $("heading").value + "°";
+  }
+
+  // ── analyze() — validate → decide (logic.js) → render cards ────────
+  function analyze() {
+    // STEP A · validate first — never decide on impossible numbers
+    const errors = L.validate(rawValues());
+    if (errors.length) {
+      $("out-verdict").innerHTML = `
+        <div class="verdict red">
+          <span class="tag">● INVALID INPUT</span>
+          <h3>Check these fields</h3>
+          <p>The tool only runs on physically valid alert values. Fix the following, then press
+          <b>▶ Analyze Alert</b> again:</p>
+          <ul class="checks" style="margin-top:12px">
+            ${errors.map(e => `<li>${e}</li>`).join("")}
+          </ul>
+        </div>`;
+      const fixMsg = `<div class="empty">Fix the inputs in card 01 to update this section.</div>`;
+      ["out-stats", "out-logic", "out-checks", "out-notes"].forEach(id => {
+        $(id).innerHTML = fixMsg;
+      });
+      return;   // stop: nothing else runs until inputs are fixed
+    }
+
+    // STEP B · read numbers + ask the decision engine (logic.js)
+    const v = values();
+    const r = L.decide(v);
+    const cdm = $("cdm").value || "CDM-2026-884";
+    const sat = $("sat").value;
+    const intruder = $("intruder").value;
+
+    // ── Supporting notes (card 06) ───────────────────────────────────
+    const fuelNote = r.fuelOk
+      ? "Fuel at " + v.fuel + "% — an avoidance burn is feasible but each burn cuts ~2 months of mission life."
+      : "Fuel at " + v.fuel + "% — below " + L.FUEL_MIN + "%; a burn is very costly. Justify carefully before committing.";
+
+    const missionNote = r.missionBeforeTca
+      ? "Coastal flood-mapping pass in " + v.mission + " h conflicts with the " + v.tca +
+        " h TCA window — expect the pass to be affected if a burn is ordered."
+      : "Scheduled mission task occurs after TCA; no direct conflict in this scenario.";
+
+    // ── Next checks (card 05) ────────────────────────────────────────
+    const nextChecks = [];
+    if (r.radarBeforeDeadline && r.level !== "red") {
+      nextChecks.push("Receive the fresh radar update at <b>T+" + v.radar + " h</b> and re-enter the new miss distance, uncertainty and Pc.");
+      nextChecks.push("If uncertainty still overlaps the miss distance and Pc stays ≥ " + L.fmtSci(L.PC_THRESHOLD) +
+                      ", switch to <b>Immediate Avoidance Burn</b> before T+" + v.deadline + " h.");
+      nextChecks.push("Upload the burn command no later than <b>" + v.deadline + " h from now</b> (12 h before TCA).");
+    } else {
+      nextChecks.push("Stage the avoidance burn immediately — upload window closes in <b>" + v.deadline + " h</b>.");
+      nextChecks.push("Confirm thruster health and fuel margin before committing the burn (ΔV cost ~2 months mission life).");
+    }
+    nextChecks.push("Log the decision, inputs and timestamp in the shift handover for the next operator.");
+    if (r.fuelOk) nextChecks.push("Notify the mission-planning desk that the " + v.mission + " h flood-mapping pass may need re-scheduling.");
+
+    // ── Card 02 · the verdict ────────────────────────────────────────
+    $("out-verdict").innerHTML = `
+      <div class="verdict ${r.level}">
+        <span class="tag">${r.level === "green" ? "● LOW RISK" : r.level === "amber" ? "● ELEVATED RISK" : "● HIGH RISK"}</span>
+        <h3>${r.title}</h3>
+        <p>${r.why}</p>
+      </div>`;
+
+    // ── Card 03 · the numbers ────────────────────────────────────────
+    const pcClass = r.pcAbove ? "bad" : "ok";
+    const uncClass = r.overlap ? "bad" : "ok";
+    const radarClass = r.radarBeforeDeadline && !r.timeCritical ? "ok" : "bad";
+    $("out-stats").innerHTML = `
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Collision probability</div>
+          <div class="v ${pcClass}">${L.fmtSci(v.pc)}</div>
+          <div class="s">${L.ratio(v.pc)} · threshold ${L.fmtSci(L.PC_THRESHOLD)}</div>
+        </div>
+        <div class="stat">
+          <div class="k">Uncertainty vs miss</div>
+          <div class="v ${uncClass}">${r.overlap ? "OVERLAP" : "CLEAR"}</div>
+          <div class="s">miss ${v.miss} m vs ±${v.unc} m</div>
+        </div>
+        <div class="stat">
+          <div class="k">Time to TCA</div>
+          <div class="v">${v.tca} h</div>
+          <div class="s">burn deadline in ${v.deadline} h</div>
+        </div>
+        <div class="stat">
+          <div class="k">Fresh radar window</div>
+          <div class="v ${radarClass}">${v.radar} h</div>
+          <div class="s">${r.radarMargin >= 0 ? r.radarMargin.toFixed(1) + " h spare before deadline" : "radar arrives AFTER deadline"}</div>
+        </div>
+        <div class="stat">
+          <div class="k">Fuel remaining</div>
+          <div class="v ${r.fuelOk ? "ok" : "warn"}">${v.fuel}%</div>
+          <div class="s">burn ≈ −2 months life</div>
+        </div>
+        <div class="stat">
+          <div class="k">Risk level</div>
+          <div class="v ${r.level === "green" ? "ok" : r.level === "amber" ? "warn" : "bad"}">${r.level.toUpperCase()}</div>
+          <div class="s">${sat.split("(")[0].trim()}</div>
+        </div>
+      </div>`;
+
+    // ── Card 04 · how the decision was made (+ flow strip) ───────────
+    $("out-logic").innerHTML = `
+      <div class="logic">
+        <h4>Decision trace · Input → Logic → Recommendation</h4>
+        <div class="step"><div class="num">1</div><div class="txt">
+          <b>Input:</b> ${cdm} on ${sat}. Intruder ${intruder}. Miss distance <b>${v.miss} m</b>, uncertainty
+          <b>±${v.unc} m</b>, Pc <b>${L.fmtSci(v.pc)}</b>, fuel <b>${v.fuel}%</b>, TCA in <b>${v.tca} h</b>,
+          next radar in <b>${v.radar} h</b>, burn upload deadline in <b>${v.deadline} h</b>.
+        </div></div>
+        <div class="step"><div class="num">2</div><div class="txt">
+          <b>Overlap test:</b> ${v.miss} m &lt; ±${v.unc} m → the predicted paths <b>${r.overlap ? "overlap" : "do not overlap"}</b>
+          (uncertainty ${r.overlap ? "is wider than" : "fits inside"} the miss distance).
+        </div></div>
+        <div class="step"><div class="num">3</div><div class="txt">
+          <b>Threshold test:</b> Pc ${L.fmtSci(v.pc)} ${r.pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
+          ${r.pcAbove ? "<b>required</b>" : "<b>not required</b>"}${r.extremePc ? " — and Pc is <b>EXTREME</b> (≥ 1 in 100): escalate straight to burn" : ""}.
+        </div></div>
+        <div class="step"><div class="num">4</div><div class="txt">
+          <b>Timing test:</b> fresh radar at T+${v.radar} h vs upload deadline T+${v.deadline} h →
+          radar margin <b>${r.radarMargin.toFixed(1)} h</b>${r.radarMargin < 0 ? " (radar too late)" : r.timeCritical ? " (critical pressure)" : r.radarMargin < L.RADAR_MARGIN_MIN ? " (thin margin)" : " (adequate)"}.
+        </div></div>
+        <div class="step"><div class="num">5</div><div class="txt">
+          <b>Recommendation:</b> <b>${r.title}</b>. ${fuelNote}
+        </div></div>
+      </div>
+
+      <div class="tree">
+        <span class="node">Overlap?</span><span class="arrow">→</span>
+        <span class="node">Pc ≥ 10⁻⁴?</span><span class="arrow">→</span>
+        <span class="node">Pc ≥ 1%?</span><span class="arrow">→</span>
+        <span class="node">Radar before deadline?</span><span class="arrow">→</span>
+        <span class="node out-green">Monitor Only</span>
+        <span class="node out-amber">Prep &amp; Wait</span>
+        <span class="node out-red">Immediate Burn</span>
+      </div>`;
+
+    // ── Card 05 · the operator's to-do list ──────────────────────────
+    $("out-checks").innerHTML = `
+      <ul class="checks">
+        ${nextChecks.map(c => `<li>${c}</li>`).join("")}
+      </ul>`;
+
+    // ── Card 06 · scenario notes + stated assumptions ────────────────
+    $("out-notes").innerHTML = `
+      <div class="section-label">Scenario notes</div>
+      <div class="limits">
+        <b>Fuel:</b> ${fuelNote}<br/>
+        <b>Mission task:</b> ${missionNote}<br/>
+        <b>Radar physics:</b> Position uncertainty shrinks as newer ground-radar scans arrive closer to TCA;
+        fresh passes typically reduce the ±${v.unc} m bubble significantly, which can drop Pc below threshold and
+        allow a Monitor-Only decision instead of a costly burn.
+      </div>
+
+      <div class="section-label">Stated assumptions &amp; limits</div>
+      <div class="limits">
+        • Assumes the Pc value and ±${v.unc} m uncertainty supplied in the CDM are current and Gaussian-distributed
+        around the predicted trajectory.<br/>
+        • Assumes fuel cost of one avoidance burn ≈ 2 months of mission life (Starter Pack value).<br/>
+        • Does <b>not</b> model thruster pointing error, second-order gravitational perturbations, or
+        conjunction with other tracked objects in the same window.<br/>
+        • Recommendation is decision-support only — final authority rests with the flight-dynamics supervisor.<br/>
+        • Radar-update benefit is assumed, not guaranteed: if the fresh pass fails to shrink uncertainty,
+        escalate to Immediate Avoidance Burn before the upload deadline.
+      </div>`;
+
+    // Scroll the recommendation into view
+    $("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  //  ENCOUNTER VISUAL — top-down "B-plane" picture on <canvas>
+  //  Satellite at the centre inside its uncertainty circle; debris
+  //  flies a straight path offset by the miss distance, at the
+  //  heading angle, its speed set by the speed slider. Everything
+  //  is read live from the form each frame — type a new miss or
+  //  uncertainty and the picture changes immediately.
+  //  (Illustrative geometry only — the DECISION never reads this.)
+  // ═════════════════════════════════════════════════════════════════
+  const canvas = $("encounter");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, CX = W / 2, CY = H / 2;
+
+  // Fixed star field (deterministic pseudo-random positions)
+  const stars = [];
+  for (let i = 0; i < 110; i++) {
+    const x = ((Math.sin(i * 127.1) * 43758.5) % 1 + 1) % 1;
+    const y = ((Math.sin(i * 311.7) * 28001.8) % 1 + 1) % 1;
+    stars.push({ x: x * W, y: y * H, r: 0.8 + (i % 3) * 0.6, a: 0.30 + (i % 5) * 0.13, ph: i * 1.37 });
+  }
+
+  let debrisPx = -780;        // debris position along its path (px)
+  let lastT = performance.now();
+
+  function drawEncounter(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    // Read live values (clamped so the picture is always drawable)
+    const miss = Math.max(0, num("miss"));
+    const unc = Math.max(0, num("unc"));
+    const speed = parseFloat($("speed").value) || 7.5;
+    const headingDeg = parseFloat($("heading").value) || 0;
+    const overlap = miss < unc;
+
+    // Debris motion: crosses the frame, speed slider sets the pace
+    debrisPx += dt * (30 + speed * 24);
+    if (debrisPx > 780) debrisPx = -780;
+
+    // Geometry: scale so the bigger of (miss, uncertainty) fits nicely
+    const rangeM = Math.max(miss, unc, 200) * 1.45;
+    const scale = (Math.min(W, H) / 2 - 46) / rangeM;   // px per metre
+
+    const a = headingDeg * Math.PI / 180;
+    const dir = { x: Math.cos(a), y: Math.sin(a) };     // along debris path
+    const nrm = { x: -Math.sin(a), y: Math.cos(a) };    // across the path
+    const closest = { x: CX + nrm.x * miss * scale, y: CY + nrm.y * miss * scale };
+    const R = unc * scale;
+
+    // ── Background + stars ───────────────────────────────────────
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      ctx.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(now / 650 + s.ph));   // twinkle
+      ctx.fillStyle = "#d6ecff";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ── Finder-chart grid + range rings (250 m steps) ────────────
+    ctx.strokeStyle = "rgba(160,200,255,.07)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = 0; gx <= W; gx += 92) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+    for (let gy = 0; gy <= H; gy += 92) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.06)";
+    for (let rr = 250 * scale; rr < Math.max(W, H); rr += 250 * scale) {
+      ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // ── Earth's limb along the bottom (we are in LEO, 540 km up) ──
+    const earthR = 720, earthCY = H + 640;
+    const eg = ctx.createLinearGradient(0, H - 90, 0, H);
+    eg.addColorStop(0, "#1d63c4"); eg.addColorStop(1, "#0b2f6e");
+    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
+    ctx.closePath();
+    ctx.fillStyle = eg; ctx.fill();
+    ctx.beginPath(); ctx.arc(CX, earthCY, earthR, Math.PI, 2 * Math.PI);
+    ctx.strokeStyle = "rgba(140,210,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "rgba(230,244,255,.9)";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.fillText("EARTH · satellite altitude 540 km", CX - 105, H - 30);
+
+    // ── Uncertainty circle around our satellite ──────────────────
+    ctx.beginPath();
+    ctx.arc(CX, CY, R, 0, Math.PI * 2);
+    ctx.fillStyle = overlap ? "rgba(255,93,108,.13)" : "rgba(47,224,139,.12)";
+    ctx.fill();
+    ctx.strokeStyle = overlap ? "#ff7684" : "#3fe0a0";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ── Debris path line (straight pass, offset by the miss) ─────
+    ctx.strokeStyle = "rgba(255,170,80,.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(closest.x - dir.x * 760, closest.y - dir.y * 760);
+    ctx.lineTo(closest.x + dir.x * 760, closest.y + dir.y * 760);
+    ctx.stroke();
+
+    // ── Predicted miss distance (dashed, satellite → closest point)
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(closest.x, closest.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ── Our satellite (centre, glowing dot + crosshair) ──────────
+    const glow = ctx.createRadialGradient(CX, CY, 0, CX, CY, 22);
+    glow.addColorStop(0, "rgba(120,200,255,.9)");
+    glow.addColorStop(1, "rgba(120,200,255,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(CX, CY, 22, 0, Math.PI * 2); ctx.fill();
+    // Solar panels either side of the satellite body
+    ctx.fillStyle = "#2b7de0";
+    ctx.strokeStyle = "rgba(191,227,255,.9)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.rect(CX - 32, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(CX + 10, CY - 4, 22, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(CX, CY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(CX - 16, CY); ctx.lineTo(CX + 16, CY);
+    ctx.moveTo(CX, CY - 16); ctx.lineTo(CX, CY + 16);
+    ctx.stroke();
+
+    // ── Debris dot (moving along its path; hidden while off-frame) ──
+    const dx = closest.x + dir.x * debrisPx;
+    const dy = closest.y + dir.y * debrisPx;
+    const onScreen = dx >= -25 && dx <= W + 25 && dy >= -25 && dy <= H + 25;
+    if (onScreen) {
+      const dGlow = ctx.createRadialGradient(dx, dy, 0, dx, dy, 16);
+      dGlow.addColorStop(0, "rgba(255,170,80,.85)");
+      dGlow.addColorStop(1, "rgba(255,170,80,0)");
+      ctx.fillStyle = dGlow;
+      ctx.beginPath(); ctx.arc(dx, dy, 16, 0, Math.PI * 2); ctx.fill();
+      // Tumbling debris fragment (irregular polygon, spins as it flies)
+      const rot = debrisPx * 0.02;
+      ctx.fillStyle = "#ffb545";
+      ctx.strokeStyle = "#ff8a3d";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = rot + k * Math.PI / 3;
+        const rad = (k % 2) ? 4.2 : 6.4;
+        const px2 = dx + Math.cos(ang) * rad, py2 = dy + Math.sin(ang) * rad;
+        if (k) ctx.lineTo(px2, py2); else ctx.moveTo(px2, py2);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // ── Labels ───────────────────────────────────────────────────
+    ctx.font = "600 16px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#eaf3ff";
+    ctx.fillText("Meghna-Sat 1", CX + 14, CY - 12);
+    ctx.font = "500 14px 'Segoe UI', sans-serif";
+    ctx.fillStyle = overlap ? "#ffb3ba" : "#9ff0cd";
+    ctx.fillText("±" + Math.round(unc) + " m uncertainty" + (overlap ? " — overlaps path" : ""), CX + 16, CY + R + 22);
+    ctx.fillStyle = "#ffffff";
+    // Miss label sits beside the dashed line, away from the centre labels
+    const missLabelX = (CX + closest.x) / 2 - dir.x * 58 - 34;
+    const missLabelY = (CY + closest.y) / 2 - dir.y * 58 + 18;
+    ctx.fillText("miss " + Math.round(miss) + " m",
+                 Math.min(W - 120, Math.max(8, missLabelX)),
+                 Math.min(H - 10, Math.max(18, missLabelY)));
+    ctx.fillStyle = "#ffcf99";
+    if (onScreen) {
+      const labelX = Math.min(W - 150, Math.max(10, dx + 14));
+      const labelY = Math.min(H - 12, Math.max(18, dy - 14));
+      ctx.fillText("SL-16 DEB", labelX, labelY);
+    }
+
+    // ── Scale bar (bottom-left) ──────────────────────────────────
+    const unit = rangeM > 1800 ? 1000 : rangeM > 900 ? 500 : 250;
+    const unitPx = unit * scale;
+    ctx.strokeStyle = "rgba(255,255,255,.75)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(18, H - 26); ctx.lineTo(18 + unitPx, H - 26);
+    ctx.moveTo(18, H - 32); ctx.lineTo(18, H - 20);
+    ctx.moveTo(18 + unitPx, H - 32); ctx.lineTo(18 + unitPx, H - 20);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.font = "500 13px 'Segoe UI', sans-serif";
+    ctx.fillText(unit + " m", 18, H - 38);
+
+    // ── Compass (top-right, finder-chart style) ──────────────────
+    ctx.strokeStyle = "rgba(255,255,255,.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(W - 40, 42, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(W - 40, 54); ctx.lineTo(W - 40, 33);
+    ctx.moveTo(W - 45, 39); ctx.lineTo(W - 40, 32); ctx.lineTo(W - 35, 39);
+    ctx.stroke();
+    ctx.fillStyle = "#eaf3ff";
+    ctx.font = "700 13px 'Segoe UI', sans-serif";
+    ctx.fillText("N", W - 45, 18);
+
+    requestAnimationFrame(drawEncounter);
+  }
+
+  // ── Wiring ─────────────────────────────────────────────────────────
+  $("btn-analyze").addEventListener("click", analyze);
+  $("btn-reset").addEventListener("click", () => loadScenario("common"));
+  document.querySelectorAll(".chip").forEach(chip => {
+    chip.addEventListener("click", () => loadScenario(chip.dataset.scenario));
+  });
+  // Typing in an official field clears the preset highlight (custom values)
+  OFFICIAL_FIELDS.forEach(id => {
+    $(id).addEventListener("input", () => {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    });
+  });
+  ["speed", "heading"].forEach(id => {
+    $(id).addEventListener("input", updateSliderLabels);
+  });
+
+  // Exposed for teammates/testing: window.CDMApp.loadScenario('burn') etc.
+  window.CDMApp = { analyze, loadScenario };
+
+  // ── Start: official common case on screen, visual running ──────────
+  loadScenario("common");
+  requestAnimationFrame(drawEncounter);
+})();
+
+</script>
 </body>
 </html>
