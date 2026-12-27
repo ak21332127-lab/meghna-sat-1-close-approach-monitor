@@ -185,6 +185,6 @@ Every input combination gives a coherent answer — 11 tested scenarios, all pas
 
 ---
 
-*For judge questions with full answers see `stage_pitch_script.md`.
-For the video run-through see `demo_video_script.md`.
+*Judge Q&A answers: rehearse with your team's pitch script (kept off-repo).
+Video run-through: see the team's demo video script (kept off-repo).
 For the submission sheet fields see `project_sheet_template.md`.*
