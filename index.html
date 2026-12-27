@@ -253,6 +253,7 @@
 // ---- Decision engine -------------------------------------------------
 // NASA-style maneuver-planning threshold: Pc >= 1 in 10,000 (1e-4)
 const PC_THRESHOLD = 1e-4;
+const EXTREME_PC = 1e-2;      // team escalation line: Pc ≥ 1 in 100 → burn without waiting
 const RADAR_MARGIN_MIN = 2;   // hours of spare time after fresh radar, before burn deadline
 const CRITICAL_DEADLINE = 6;  // hours from now considered "critical time pressure"
 const FUEL_MIN = 10;          // % fuel below which a burn is very costly
@@ -307,7 +308,10 @@ function sup(n) {
                 "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
   return String(n).split("").map(c => map[c] || c).join("");
 }
-function ratio(x) { return "1 in " + Math.round(1 / x).toLocaleString(); }
+function ratio(x) {
+  if (x <= 0) return "no risk";
+  return "1 in " + Math.round(1 / x).toLocaleString();
+}
 
 function analyze() {
   // Validate before running — reject physically impossible values
@@ -342,26 +346,42 @@ function analyze() {
   const missionBeforeTca = mission < tca;
 
   // ---- Tiered decision ----------------------------------------------
+  // Order: extreme Pc → burn first; then no-time-to-wait → burn;
+  // then below-threshold → monitor; otherwise → prep & wait (radar has margin).
+  const extremePc = pc >= EXTREME_PC;              // ≥ 1 in 100: burn without waiting
+  const timingBad = !radarBeforeDeadline || radarMargin < RADAR_MARGIN_MIN || timeCritical;
   let level, title, why;
-  if (!overlap && !pcAbove) {
-    level = "green";
-    title = "MONITOR ONLY";
-    why = "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
-          "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
-  } else if (overlap && pcAbove && (!radarBeforeDeadline || radarMargin < RADAR_MARGIN_MIN || timeCritical)) {
+  if (extremePc) {
     level = "red";
     title = "IMMEDIATE AVOIDANCE BURN";
-    why = "Paths overlap <i>and</i> Pc is above threshold, but fresh radar will not arrive " +
-          "safely before the burn upload deadline" +
+    why = "Collision probability is <b>extreme</b> — " + fmtSci(pc) + " (" + ratio(pc) +
+          "), at or above our 1-in-100 escalation line. At this risk level the chance of losing " +
+          "the satellite outweighs the fuel cost of burning now, so do not wait for fresh radar.";
+  } else if (pcAbove && timingBad) {
+    level = "red";
+    title = "IMMEDIATE AVOIDANCE BURN";
+    why = "Pc is above threshold" +
+          (overlap ? " <i>and</i> the uncertainty bubble overlaps the predicted miss" : "") +
+          ", but fresh radar will not arrive safely before the burn upload deadline" +
           (timeCritical ? " and time pressure is critical" : "") +
           ". Waiting risks missing the upload window — plan the avoidance burn now.";
+  } else if (!pcAbove) {
+    level = "green";
+    title = "MONITOR ONLY";
+    why = overlap
+      ? "Pc is <b>below</b> the 1-in-10,000 maneuver-planning threshold, so no avoidance action is " +
+        "warranted even though the uncertainty bubble still overlaps the predicted miss. Keep " +
+        "tracking — the next radar pass will refine both numbers."
+      : "The predicted miss distance sits outside the uncertainty bubble and Pc is below the " +
+        "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
   } else {
     level = "amber";
     title = "PREP &amp; WAIT FOR FRESH RADAR";
-    why = "Pc is above threshold and the uncertainty bubble overlaps the predicted miss, but the " +
-          "next fresh radar update arrives with " + radarMargin.toFixed(1) +
-          " hours to spare before the burn upload deadline. Stage the maneuver, wait for the radar " +
-          "pass to shrink uncertainty, then re-run this tool before the deadline.";
+    why = "Pc is above threshold" +
+          (overlap ? " and the uncertainty bubble overlaps the predicted miss" : "") +
+          ", but the next fresh radar update arrives with <b>" + radarMargin.toFixed(1) +
+          " hours to spare</b> before the burn upload deadline. Stage the maneuver, wait for the " +
+          "radar pass to shrink uncertainty, then re-run this tool before the deadline.";
   }
 
   // ---- Fuel / mission notes ------------------------------------------
@@ -446,7 +466,7 @@ function analyze() {
       </div></div>
       <div class="step"><div class="num">3</div><div class="txt">
         <b>Threshold test:</b> Pc ${fmtSci(pc)} ${pcAbove ? "≥" : "&lt;"} 1 in 10,000 → maneuver planning
-        ${pcAbove ? "<b>required</b>" : "<b>not required</b>"}.
+        ${pcAbove ? "<b>required</b>" : "<b>not required</b>"}${extremePc ? " — and Pc is <b>EXTREME</b> (≥ 1 in 100): escalate straight to burn" : ""}.
       </div></div>
       <div class="step"><div class="num">4</div><div class="txt">
         <b>Timing test:</b> fresh radar at T+${radar} h vs upload deadline T+${deadline} h →
@@ -474,6 +494,7 @@ function analyze() {
     <div class="tree">
       <span class="node">Overlap?</span><span class="arrow">→</span>
       <span class="node">Pc ≥ 10⁻⁴?</span><span class="arrow">→</span>
+      <span class="node">Pc ≥ 1%?</span><span class="arrow">→</span>
       <span class="node">Radar before deadline?</span><span class="arrow">→</span>
       <span class="node out-green">Monitor Only</span>
       <span class="node out-amber">Prep &amp; Wait</span>
