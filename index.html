@@ -116,7 +116,7 @@ a{color:inherit}
 /* ── Verdict ─────────────────────────────────────────────────── */
 .verdict{border-radius:14px;padding:20px 22px;border:1px solid rgba(160,200,255,.2);background:rgba(0,0,0,.28)}
 .verdict .tag{font-size:11px;font-weight:800;letter-spacing:.16em}
-.verdict h3{margin:8px 0 8px;font-size:30px;font-weight:900;line-height:1.15}
+.verdict h3{margin:8px 0 8px;font-size:30px;font-weight:900;line-height:1.15;text-transform:uppercase}
 .verdict p{margin:0;font-size:14.5px;line-height:1.65;color:#e5d2ca}
 .verdict.green{border-left:6px solid #2fe0a5}.verdict.green .tag{color:#5eeab5}
 .verdict.amber{border-left:6px solid #ffb545}.verdict.amber .tag{color:#ffc76e}
@@ -387,6 +387,7 @@ body{background-image:
       <div id="out-verdict"></div>
       <div id="out-stats" style="margin-top:16px"></div>
       <div id="out-logic"></div>
+      <div id="out-next-checks"></div>
 
       <div class="flip-panel">
         <h3 data-i18n="flipH">🔍 Verdict Flip Finder — find the exact tipping points</h3>
@@ -608,13 +609,13 @@ window.CDMLogic = (() => {
     let level, title, why;
     if (extremePc) {
       level = "red";
-      title = "IMMEDIATE AVOIDANCE BURN";
+      title = "Immediate Avoidance Burn";
       why = "Collision probability is <b>extreme</b> — " + fmtSci(pc) + " (" + ratio(pc) +
             "), at or above our 1-in-100 escalation line. At this risk level the chance of losing " +
             "the satellite outweighs the fuel cost of burning now, so do not wait for fresh radar.";
     } else if (pcAbove && timingBad) {
       level = "red";
-      title = "IMMEDIATE AVOIDANCE BURN";
+      title = "Immediate Avoidance Burn";
       why = "Pc is above threshold" +
             (overlap ? " <i>and</i> the uncertainty bubble overlaps the predicted miss" : "") +
             ", but fresh radar will not arrive safely before the burn upload deadline" +
@@ -622,7 +623,7 @@ window.CDMLogic = (() => {
             ". Waiting risks missing the upload window — plan the avoidance burn now.";
     } else if (!pcAbove) {
       level = "green";
-      title = "MONITOR ONLY";
+      title = "Monitor Only";
       why = overlap
         ? "Pc is <b>below</b> the 1-in-10,000 maneuver-planning threshold, so no avoidance action is " +
           "warranted even though the uncertainty bubble still overlaps the predicted miss. Overlap only " +
@@ -632,7 +633,7 @@ window.CDMLogic = (() => {
           "1-in-10,000 maneuver-planning threshold. No avoidance action is warranted; keep tracking.";
     } else {
       level = "amber";
-      title = "PREP & WAIT FOR FRESH RADAR";
+      title = "Prep & Wait for Fresh Radar";
       why = "Pc is above threshold" +
             (overlap ? " and the uncertainty bubble overlaps the predicted miss" : "") +
             ", but the next fresh radar update arrives with <b>" + radarMargin.toFixed(1) +
@@ -794,7 +795,7 @@ window.CDM_SCENARIOS = {
           </ul>
         </div>`;
       const fixMsg = `<div class="empty">Fix the inputs in card 01 to update this section.</div>`;
-      ["out-stats", "out-logic", "out-notes"].forEach(id => {
+      ["out-stats", "out-logic", "out-next-checks", "out-notes"].forEach(id => {
         $(id).innerHTML = fixMsg;
       });
       return;   // stop: nothing else runs until inputs are fixed
@@ -951,6 +952,35 @@ window.CDM_SCENARIOS = {
         <span class="node out-green">Monitor Only</span>
         <span class="node out-amber">Prep &amp; Wait</span>
         <span class="node out-red">Immediate Burn</span>
+      </div>`;
+
+    // ── Next checks (Part A chain: ... → Recommendation → Next Checks) ──
+    let nextChecks;
+    if (r.level === "green") {
+      nextChecks = [
+        tr("Re-check Pc at the next radar pass (T+" + v.radar + " h) — escalate if it rises to ≥ 1 in 10,000.", "পরবর্তী রাডার পাসে (T+" + v.radar + " h) Pc আবার দেখুন — 10,000-এ 1 বা তার বেশি হলে এসক্যালেট করুন।"),
+        tr("Confirm the miss distance still sits outside the ±" + v.unc + " m uncertainty bubble with fresh data.", "তাজা ডেটা দিয়ে নিশ্চিত করুন মিস দূরত্ব এখনো ±" + v.unc + " m অনিশ্চয়তা বুদবুদের বাইরে আছে।"),
+        tr("Log the decision, numbers and time in the shift handover.", "সিদ্ধান্ত, সংখ্যা আর সময় শিফট হ্যান্ডওভারে লগ করুন।"),
+      ];
+    } else if (r.level === "amber") {
+      nextChecks = [
+        tr("Stage the burn plan now; confirm the upload window closes at T+" + v.deadline + " h.", "বার্ন পরিকল্পনা এখন সাজান; নিশ্চিত করুন আপলোড জানালা T+" + v.deadline + " h-এ বন্ধ হবে।"),
+        tr("Re-run this tool with the fresh radar numbers at T+" + v.radar + " h.", "T+" + v.radar + " h-এ তাজা রাডার সংখ্যা দিয়ে এই টুল আবার চালান।"),
+        tr("If Pc stays ≥ 1 in 10,000 after radar, switch to Immediate Avoidance Burn before the deadline.", "রাডারের পরেও Pc ≥ 1 in 10,000 থাকলে ডেডলাইনের আগে Immediate Avoidance Burn-এ বদলে যান।"),
+        tr("Confirm satellite health and fuel status (" + v.fuel + "%) with the flight-dynamics supervisor.", "ফ্লাইট-ডাইনামিক্স সুপারভাইজারের সাথে স্যাটেলাইটের অবস্থা ও জ্বালানি (" + v.fuel + "%) নিশ্চিত করুন।"),
+      ];
+    } else {
+      nextChecks = [
+        tr("Start the burn plan immediately — the upload window closes at T+" + v.deadline + " h.", "বার্ন পরিকল্পনা এখনই শুরু করুন — আপলোড জানালা T+" + v.deadline + " h-এ বন্ধ হবে।"),
+        tr("Confirm thruster health and fuel status (" + v.fuel + "%) with the flight-dynamics supervisor now.", "ফ্লাইট-ডাইনামিক্স সুপারভাইজারের সাথে এখনই থ্রাস্টারের অবস্থা ও জ্বালানি (" + v.fuel + "%) নিশ্চিত করুন।"),
+        tr("Warn the mission team that the T+" + v.mission + " h mission pass may be affected.", "মিশন দলকে জানান T+" + v.mission + " h মিশন পাস প্রভাবিত হতে পারে।"),
+        tr("Log the burn order and time for the next shift.", "পরবর্তী শিফটের জন্য বার্নের নির্দেশ ও সময় লগ করুন।"),
+      ];
+    }
+    $("out-next-checks").innerHTML = `
+      <div class="logic" style="margin-top:16px">
+        <h4>${tr("Next checks — after this recommendation", "পরবর্তী চেক — এই সুপারিশের পরে")}</h4>
+        <ul class="checks">${nextChecks.map(s => `<li>${s}</li>`).join("")}</ul>
       </div>`;
 
     // ── Card 05 · scenario notes + stated assumptions ────────────────
