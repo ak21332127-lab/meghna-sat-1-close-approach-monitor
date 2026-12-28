@@ -436,6 +436,50 @@ button:active { transform: scale(.98); }
 .limits { background: rgba(38,110,220,.13); border-color: rgba(140,190,255,.32); color: #a9c0e8; }
 .limits b { color: #ffffff; }
 
+/* ── Per-field plain-English help ──────────────────────────────── */
+.field-help { font-size: 11.5px; line-height: 1.45; color: #8ea6cf; margin-top: 6px; }
+
+/* ── Mission clock (T+ timeline) ───────────────────────────────── */
+.mission-clock { margin-top: 18px; padding: 14px 16px 12px; border-radius: 14px;
+  background: rgba(4,10,28,.55); border: 1px solid rgba(140,190,255,.28); }
+.mission-clock h3 { margin: 0 0 2px; font-size: 15px; color: #7cc4ff; }
+.mission-clock .clock-sub { font-size: 12px; color: #8ea6cf; margin: 0 0 4px; }
+.clock-wrap { position: relative; height: 56px; margin-top: 24px; }
+.clock-track { position: absolute; left: 0; right: 0; top: 36px; height: 10px; border-radius: 999px;
+  background: linear-gradient(90deg,
+    rgba(47,224,165,.55) 0, rgba(47,224,165,.55) var(--margin-pct, 40%),
+    rgba(255,181,69,.65) var(--margin-pct, 40%), rgba(255,181,69,.65) var(--deadline-pct, 50%),
+    rgba(255,122,130,.65) var(--deadline-pct, 50%), rgba(255,122,130,.65) 100%); }
+.clock-marker { position: absolute; top: 36px; transform: translateX(-50%); text-align: center; }
+.clock-marker .cm-dot { display: block; width: 14px; height: 14px; margin: -2px auto 0;
+  border-radius: 50%; background: #0a1730; border: 2.5px solid #ffffff; }
+.clock-marker .cm-label { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font-size: 11px; font-weight: 700; color: #e6efff; }
+.clock-marker.edge .cm-label { transform: translateX(-88%); }
+.clock-marker.now .cm-dot { border-color: #ffffff; }
+.clock-marker.radar .cm-dot { border-color: #7cc4ff; }
+.clock-marker.deadline .cm-dot { border-color: #ffb545; }
+.clock-marker.mission .cm-dot { border-color: #5eeab5; }
+.clock-marker.tca .cm-dot { border-color: #ff7a82; }
+#clock-caption { font-size: 12.5px; margin-top: 6px; color: #a9c0e8; }
+#clock-caption.bad { color: #ffa3ab; }
+#clock-caption.ok { color: #9ff0cd; }
+
+/* ── Verdict Flip Finder ───────────────────────────────────────── */
+.flip-panel { margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+  border: 1.5px dashed rgba(124,196,255,.45); background: rgba(124,196,255,.06); }
+.flip-panel h3 { margin: 0 0 6px; font-size: 15px; color: #7cc4ff; }
+.flip-panel p { font-size: 12.5px; color: #a9c0e8; margin: 0 0 10px; line-height: 1.5; }
+.flip-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.flip-out { margin-top: 12px; display: grid; gap: 8px; }
+.flip-line { font-size: 13px; line-height: 1.5; color: #cfe0fa;
+  background: rgba(255,255,255,.045); border: 1px solid rgba(140,190,255,.28);
+  border-radius: 10px; padding: 9px 12px; }
+.flip-line b { color: #ffffff; }
+.flip-line .flip-arrow { color: #7cc4ff; font-weight: 900; }
+.flip-line.bad { color: #ffa3ab; border-color: rgba(255,122,130,.5); }
+.flip-line.dim { color: #8ea6cf; font-size: 12px; }
+
 </style>
 </head>
 <body>
@@ -630,34 +674,42 @@ button:active { transform: scale(.98); }
       <div class="field">
         <label>Time to TCA <span>hours</span></label>
         <input id="tca" type="number" min="0" step="0.5" />
+        <div class="field-help">Hours until the two objects pass closest — the clock everything else is measured against.</div>
       </div>
       <div class="field">
         <label>Predicted miss <span>meters</span></label>
         <input id="miss" type="number" min="0" />
+        <div class="field-help">Predicted gap at closest pass. Smaller = closer shave.</div>
       </div>
       <div class="field">
         <label>Position uncertainty <span>± m</span></label>
         <input id="unc" type="number" min="0" />
+        <div class="field-help">Error margin (±) around the prediction. If this bubble is wider than the miss distance, the paths may overlap.</div>
       </div>
       <div class="field">
         <label>Collision probability Pc</label>
         <input id="pc" type="number" min="0" step="0.00001" />
+        <div class="field-help">Estimated collision chance. 0.0001 = 1 in 10,000 — our caution line from the Starter Pack.</div>
       </div>
       <div class="field">
         <label>Fuel remaining <span>%</span></label>
         <input id="fuel" type="number" min="0" max="100" />
+        <div class="field-help">One avoidance burn costs roughly 2 months of mission life (Starter Pack scenario value).</div>
       </div>
       <div class="field">
         <label>Burn upload deadline <span>hrs from now</span></label>
         <input id="deadline" type="number" min="0" step="0.5" />
+        <div class="field-help">Last hour you can still upload a burn command. After this — too late.</div>
       </div>
       <div class="field">
         <label>Next fresh radar <span>hrs from now</span></label>
         <input id="radar" type="number" min="0" step="0.5" />
+        <div class="field-help">When fresh tracking data arrives. New data usually shrinks the uncertainty bubble.</div>
       </div>
       <div class="field">
         <label>Scheduled mission <span>hrs from now</span></label>
         <input id="mission" type="number" min="0" step="0.5" />
+        <div class="field-help">Coastal flood-mapping pass. A burn may disturb it — but safety always comes first.</div>
       </div>
     </div>
 
@@ -670,6 +722,17 @@ button:active { transform: scale(.98); }
       ↺ restores the official CDM-2026-884 numbers from the Starter Pack.
       The encounter picture redraws live as you type.
     </p>
+
+    <!-- Mission clock: every hour-value on one T+ timeline (display only) -->
+    <div class="mission-clock">
+      <h3>🕐 Mission clock — your night shift at a glance</h3>
+      <p class="clock-sub">All times are hours from now (T+). Green = safe waiting window · amber = last 2 h before the deadline · red = too late to upload.</p>
+      <div class="clock-wrap">
+        <div class="clock-track" id="clock-track"></div>
+        <div id="clock-markers"></div>
+      </div>
+      <div id="clock-caption"></div>
+    </div>
   </section>
 
   <!-- ── 02–06 · RESULT CARDS (filled by app.js) ─────────────── -->
@@ -720,6 +783,21 @@ button:active { transform: scale(.98); }
     <section class="card">
       <h2>04 · Decision logic — how we got there</h2>
       <div id="out-logic"></div>
+
+      <!-- Verdict Flip Finder: sweeps one input through our own logic live -->
+      <div class="flip-panel">
+        <h3>🔍 Verdict Flip Finder — find the exact tipping points</h3>
+        <p>Press a button and watch: the input sweeps step-by-step through <b>our own decision logic</b>
+        (nothing is faked or pre-written — every step re-runs the real rules above). The moment the
+        recommendation changes, that value is the flip point. Your original numbers are restored afterwards.</p>
+        <div class="flip-btns">
+          <button type="button" class="chip" id="btn-flip-pc">📈 Sweep Pc — Monitor → Prep → Burn</button>
+          <button type="button" class="chip" id="btn-flip-radar">⏱ Sweep radar delay — Prep → Burn</button>
+        </div>
+        <div class="flip-out" id="flip-out">
+          <div class="flip-line dim">No sweep yet. Tip for judges: try this, then change any input and sweep again — the flip points move with your numbers.</div>
+        </div>
+      </div>
     </section>
 
     <!-- 05 · NOTES + ASSUMPTIONS -->
@@ -1042,7 +1120,8 @@ window.CDM_SCENARIOS = {
   }
 
   // ── analyze() — validate → decide (logic.js) → render cards ────────
-  function analyze() {
+  function analyze(opts) {
+    updateClock();
     // STEP A · validate first — never decide on impossible numbers
     const errors = L.validate(rawValues());
     if (errors.length) {
@@ -1230,8 +1309,182 @@ window.CDM_SCENARIOS = {
     // Push latest alert data to the Three.js 3D encounter scene
     pushSceneState(v, r);
 
-    // Scroll the recommendation into view
-    $("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Scroll the recommendation into view (suppressed during Flip Finder sweeps)
+    if (!opts || opts.scroll !== false) {
+      $("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  // ── Mission clock (card 01): all hour-values on one T+ timeline ────
+  // Display only — it never feeds the decision. Pure arithmetic on the
+  // form values, redrawn on every keystroke and every analyze().
+  function updateClock() {
+    const wrap = $("clock-markers");
+    if (!wrap) return;
+    const v = values();
+    const fmtH = (h) => String(Math.round(h * 10) / 10);
+    const maxH = Math.max(v.tca, v.mission, v.deadline, v.radar, 1) * 1.08;
+    const marks = [
+      { h: 0,         label: "NOW",                       cls: "now" },
+      { h: v.radar,   label: "📡 Radar T+" + fmtH(v.radar) + "h",     cls: "radar" },
+      { h: v.deadline,label: "⏰ Deadline T+" + fmtH(v.deadline) + "h", cls: "deadline" },
+      { h: v.mission, label: "🛰 Mission T+" + fmtH(v.mission) + "h",  cls: "mission" },
+      { h: v.tca,     label: "💥 TCA T+" + fmtH(v.tca) + "h",          cls: "tca" },
+    ];
+    wrap.innerHTML = marks.map(m => {
+      const pct = Math.min(100, Math.max(0, m.h / maxH * 100));
+      const edge = pct > 86 ? " edge" : "";
+      return `<div class="clock-marker ${m.cls}${edge}" style="left:${pct.toFixed(1)}%">` +
+             `<span class="cm-label">${m.label}</span><span class="cm-dot"></span></div>`;
+    }).join("");
+
+    const track = $("clock-track");
+    if (track) {
+      const marginPct = Math.max(0, (v.deadline - L.RADAR_MARGIN_MIN) / maxH * 100);
+      const deadlinePct = Math.min(100, v.deadline / maxH * 100);
+      track.style.setProperty("--margin-pct", marginPct.toFixed(1) + "%");
+      track.style.setProperty("--deadline-pct", deadlinePct.toFixed(1) + "%");
+    }
+
+    const cap = $("clock-caption");
+    if (cap) {
+      const margin = v.deadline - v.radar;
+      if (margin < 0) {
+        cap.textContent = "⚠️ Fresh radar (T+" + fmtH(v.radar) + "h) arrives AFTER the deadline (T+" +
+          fmtH(v.deadline) + "h) — too late to wait for it.";
+        cap.className = "bad";
+      } else if (margin < L.RADAR_MARGIN_MIN) {
+        cap.textContent = "⚠️ Only " + margin.toFixed(1) + "h spare after the radar — inside our " +
+          L.RADAR_MARGIN_MIN + "h safety margin before the deadline.";
+        cap.className = "bad";
+      } else {
+        cap.textContent = "✅ Fresh radar at T+" + fmtH(v.radar) + "h leaves " + margin.toFixed(1) +
+          "h spare before the T+" + fmtH(v.deadline) + "h deadline (we want ≥" + L.RADAR_MARGIN_MIN + "h).";
+        cap.className = "ok";
+      }
+    }
+  }
+
+  // ── Verdict Flip Finder (card 04) ───────────────────────────────────
+  // Sweeps ONE input through the real decide() logic in small steps,
+  // re-rendering the page each step, and reports every value where the
+  // recommendation level changes. Nothing is pre-computed answers —
+  // the flip points genuinely move when the other inputs change.
+  const waitMs = (ms) => new Promise(res => setTimeout(res, ms));
+  let sweeping = false;
+
+  function setFlipBusy(busy) {
+    ["btn-flip-pc", "btn-flip-radar"].forEach(id => { const b = $(id); if (b) b.disabled = busy; });
+  }
+  function flipBad(msg) {
+    $("flip-out").innerHTML = `<div class="flip-line bad">⚠️ ${msg}</div>`;
+    return [];
+  }
+
+  async function sweepPc() {
+    if (sweeping) return [];
+    if (L.validate(rawValues()).length) {
+      return flipBad("Fix the inputs in card 01 first — the sweep needs valid numbers to run.");
+    }
+    sweeping = true; setFlipBusy(true);
+    const original = $("pc").value;
+    const flips = [];
+    let prev = null, lastPc = null;
+    const steps = 70;
+    for (let i = 0; i <= steps; i++) {
+      const pc = Math.pow(10, -6 + (Math.log10(0.02) + 6) * i / steps);
+      $("pc").value = String(Number(pc.toPrecision(4)));
+      analyze({ scroll: false });
+      const now = L.decide(values());
+      if (prev === null) {
+        prev = now;                       // first step sets the baseline — not a flip
+      } else if (now.level !== prev.level) {
+        // Bisect between lastPc and pc to pinpoint the exact crossing
+        const base = values();
+        let lo = lastPc, hi = pc;
+        for (let k = 0; k < 18; k++) {
+          const mid = Math.sqrt(lo * hi);
+          if (L.decide({ ...base, pc: mid }).level === prev.level) lo = mid; else hi = mid;
+        }
+        flips.push({ value: hi, fromTitle: prev.title, toTitle: now.title, toLevel: now.level });
+        prev = now;
+      }
+      lastPc = pc;
+      await waitMs(35);
+    }
+    $("pc").value = original;
+    analyze({ scroll: false });
+    sweeping = false; setFlipBusy(false);
+
+    if (!flips.length) {
+      $("flip-out").innerHTML =
+        `<div class="flip-line">No flip found while sweeping Pc from 1×10⁻⁶ to 2×10⁻² — the verdict stayed <b>${prev.title}</b> the whole way. Try the radar sweep below instead.</div>` +
+        `<div class="flip-line dim">Inputs restored to Pc = ${esc(original)}.</div>`;
+      return flips;
+    }
+    const lines = flips.map(f => {
+      let why;
+      if (f.toLevel === "amber") why = "Test ② threshold: the Starter Pack 1-in-10,000 maneuver-planning line.";
+      else if (f.value >= L.EXTREME_PC) why = "Our 1-in-100 escalation line: extreme risk — burn now, don't wait for radar.";
+      else why = "Pc crossed the planning threshold while radar timing is already bad, so Test ③ skips Prep and goes straight to Burn.";
+      return `<div class="flip-line">🎯 <b>FLIP</b> — <b>${f.fromTitle}</b> <span class="flip-arrow">→</span> <b>${f.toTitle}</b> at Pc = <b>${L.fmtSci(f.value)}</b> (${L.ratio(f.value)}).<br/>${why}</div>`;
+    }).join("");
+    $("flip-out").innerHTML = lines +
+      `<div class="flip-line dim">Swept 71 live steps through the real logic · inputs restored to Pc = ${esc(original)}.</div>`;
+    return flips;
+  }
+
+  async function sweepRadar() {
+    if (sweeping) return [];
+    if (L.validate(rawValues()).length) {
+      return flipBad("Fix the inputs in card 01 first — the sweep needs valid numbers to run.");
+    }
+    sweeping = true; setFlipBusy(true);
+    const original = $("radar").value;
+    const deadline = num("deadline");
+    const upper = Math.max(deadline + 8, 18);
+    const flips = [];
+    let prev = null, lastR = 0;
+    for (let r = 0; r <= upper + 0.001; r += 0.5) {
+      $("radar").value = String(Math.round(r * 10) / 10);
+      analyze({ scroll: false });
+      const now = L.decide(values());
+      if (prev === null) {
+        prev = now;                       // first step sets the baseline — not a flip
+      } else if (now.level !== prev.level) {
+        // Bisect between lastR and r to pinpoint the exact crossing hour
+        const base = values();
+        let lo = lastR, hi = r;
+        for (let k = 0; k < 14; k++) {
+          const mid = (lo + hi) / 2;
+          if (L.decide({ ...base, radar: mid }).level === prev.level) lo = mid; else hi = mid;
+        }
+        flips.push({ value: Math.round(hi * 10) / 10, fromTitle: prev.title, toTitle: now.title, toLevel: now.level });
+        prev = now;
+      }
+      lastR = r;
+      await waitMs(55);
+    }
+    $("radar").value = original;
+    analyze({ scroll: false });
+    sweeping = false; setFlipBusy(false);
+
+    if (!flips.length) {
+      const hint = prev.level === "green"
+        ? "Pc is below the 1-in-10,000 threshold, so radar timing never changes the verdict — Monitor Only stands no matter how late the radar is. Raise Pc above 0.0001 and sweep again."
+        : "The verdict never changed — check whether Pc is extreme (≥ 1 in 100), which forces Immediate Burn regardless of timing.";
+      $("flip-out").innerHTML =
+        `<div class="flip-line">No flip found while delaying the radar from T+0h to T+${upper}h — the verdict stayed <b>${prev.title}</b> the whole way.<br/>${hint}</div>` +
+        `<div class="flip-line dim">Inputs restored to radar = T+${esc(original)}h.</div>`;
+      return flips;
+    }
+    const lines = flips.map(f =>
+      `<div class="flip-line">🎯 <b>FLIP</b> — <b>${f.fromTitle}</b> <span class="flip-arrow">→</span> <b>${f.toTitle}</b> when radar slips past <b>T+${f.value}h</b>.<br/>` +
+      `Deadline is T+${deadline}h minus our ${L.RADAR_MARGIN_MIN}h safety margin = T+${Math.max(0, deadline - L.RADAR_MARGIN_MIN)}h — Test ③ timing.</div>`
+    ).join("");
+    $("flip-out").innerHTML = lines +
+      `<div class="flip-line dim">Swept live through the real logic · inputs restored to radar = T+${esc(original)}h.</div>`;
+    return flips;
   }
 
   // ── Bridge to the Three.js 3D encounter view (module script below) ─
@@ -1261,6 +1514,8 @@ window.CDM_SCENARIOS = {
   // ── Wiring ─────────────────────────────────────────────────────────
   $("btn-analyze").addEventListener("click", analyze);
   $("btn-reset").addEventListener("click", () => loadScenario("common"));
+  $("btn-flip-pc").addEventListener("click", () => { sweepPc(); });
+  $("btn-flip-radar").addEventListener("click", () => { sweepRadar(); });
   document.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => loadScenario(chip.dataset.scenario));
   });
@@ -1269,6 +1524,7 @@ window.CDM_SCENARIOS = {
     $(id).addEventListener("input", () => {
       document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       pushSceneState(null, null);
+      updateClock();
     });
   });
   ["speed", "heading"].forEach(id => {
@@ -1279,7 +1535,7 @@ window.CDM_SCENARIOS = {
   });
 
   // Exposed for teammates/testing: window.CDMApp.loadScenario('burn') etc.
-  window.CDMApp = { analyze, loadScenario };
+  window.CDMApp = { analyze, loadScenario, sweepPc, sweepRadar, updateClock };
 
   // ── Start: official common case on screen ──────────────────────────
   loadScenario("common");
