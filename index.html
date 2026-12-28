@@ -384,6 +384,7 @@ body{background-image:
     <section class="sec view" id="risk">
       <div class="sec-head"><h2>Decision</h2><span class="sec-tag">VERDICT + TRACE + 3D</span></div>
       <div id="out-verdict"></div>
+      <div id="out-stats" style="margin-top:16px"></div>
       <div id="out-logic"></div>
 
       <div class="flip-panel">
@@ -401,7 +402,6 @@ body{background-image:
       </div>
           <h3 class="enc-head">Encounter in 3D — drag to orbit · scroll to zoom</h3>
       <div class="enc-block">
-<div id="out-stats"></div>
       <p class="viz-note">
         Interactive 3D encounter view (drag to orbit · scroll to zoom): detailed Meghna-Sat 1
         with solar panels, tumbling debris with fading approach trail, ±1σ uncertainty sphere,
@@ -1154,6 +1154,9 @@ window.CDM_SCENARIOS = {
     document.querySelectorAll(".side-nav a[data-view]").forEach(a => {
       a.classList.toggle("active", a.dataset.view === name);
     });
+    if (name === "risk" && window.CDMScene3D && typeof window.CDMScene3D._onResize === "function") {
+      window.CDMScene3D._onResize();
+    }
     window.scrollTo({ top: 0 });
   }
   function updateMissionPanel() {
@@ -2656,7 +2659,7 @@ return OrbitControls;
       this.scene.fog = new THREE.FogExp2(0x040710, 0.012);
 
       const width = el.clientWidth || 760;
-      const height = el.clientHeight || 500;
+      const height = Math.round(width * 0.52);
 
       this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
       this.camera.position.set(11, 7.5, 14);
@@ -2994,7 +2997,7 @@ return OrbitControls;
     _onResize() {
       if (!this.container) return;
       const width = this.container.clientWidth || 760;
-      const height = this.container.clientHeight || 500;
+      const height = Math.round(width * 0.52);
       this.camera.aspect = width / height;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(width, height);
