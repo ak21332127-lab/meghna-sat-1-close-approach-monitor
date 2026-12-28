@@ -27,8 +27,8 @@ a{color:inherit}
 .layout{display:flex;min-height:100vh}
 
 /* ── Sidebar ─────────────────────────────────────────────────── */
-.sidebar{position:fixed;inset:0 0 0 auto;width:252px;padding:18px 14px;display:flex;flex-direction:column;gap:18px;
-  background:linear-gradient(180deg, rgba(4,12,28,.94), rgba(2,6,16,.97));border-left:1px solid rgba(160,200,255,.14);z-index:20}
+.sidebar{position:fixed;inset:0 auto 0 0;width:252px;padding:18px 14px;display:flex;flex-direction:column;gap:18px;
+  background:linear-gradient(180deg, rgba(4,12,28,.94), rgba(2,6,16,.97));border-right:1px solid rgba(160,200,255,.14);z-index:20}
 .side-brand{display:flex;align-items:center;gap:11px;padding:2px 6px}
 .logo{width:40px;height:40px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;
   font-weight:900;font-size:15px;color:#fff;background:linear-gradient(135deg,#0284c7,#0c2d5e);border:1px solid rgba(255,255,255,.25)}
@@ -44,7 +44,7 @@ a{color:inherit}
 .side-badge small{display:block;letter-spacing:0;color:#8fb0d8;font-size:11px;line-height:1.5}
 
 /* ── Main ────────────────────────────────────────────────────── */
-.main{flex:1;margin-right:252px;padding:26px 30px 40px;max-width:1280px}
+.main{flex:1;margin-left:252px;padding:26px 30px 40px;max-width:1280px}
 .topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:18px}
 .topbar h1{margin:0 0 6px;font-size:31px;font-weight:800;letter-spacing:-.01em}
 .topbar p{margin:0;font-size:14px;color:#cdb2a9;max-width:560px;line-height:1.55}
@@ -205,7 +205,7 @@ tbody td b{color:#fff}
   .sidebar{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px}
   .side-nav{display:flex;flex-wrap:wrap}
   .side-badge{margin-top:0}
-  .main{margin-right:0;padding:20px 16px 34px}
+  .main{margin-left:0;padding:20px 16px 34px}
   .stat-row{grid-template-columns:repeat(2,1fr)}
   .fields-3,.fields-4{grid-template-columns:repeat(2,1fr)}
   .stats{grid-template-columns:repeat(2,1fr)}
@@ -227,9 +227,22 @@ body{background-image:
   linear-gradient(180deg,#020612,#030818 55%,#01030a);}
 .sec{border-radius:10px;box-shadow:0 10px 34px rgba(0,0,0,.35)}
 .tile{border-radius:8px;border-left:3px solid #0284c7}
-.sidebar{box-shadow:-12px 0 34px rgba(0,0,0,.35)}
+.sidebar{box-shadow:12px 0 34px rgba(0,0,0,.35)}
 .enc-head{margin:20px 0 10px;font-size:15px;color:#a5ddff}
 .enc-block{border-top:1px solid rgba(160,200,255,.16);padding-top:4px}
+
+
+/* ── Page-per-view switching + Mission panel ── */
+.view{display:none}
+.view.active{display:block}
+.mission-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;margin-bottom:16px}
+.mission-grid .mk{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8fb0d8;margin-bottom:4px}
+.mission-grid b{font-size:15px;color:#fff}
+.mission-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
+.mstep{background:rgba(0,0,0,.28);border:1px solid rgba(160,200,255,.16);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.6;color:#c2d4ef}
+.mstep b{color:#fff}
+.mstep .n{color:#38bdf8;font-weight:900}
+@media(max-width:760px){.mission-grid,.mission-steps{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -243,11 +256,11 @@ body{background-image:
       <div><b>MEGHNA-SAT 1</b><span>CDM WATCH</span></div>
     </div>
     <nav class="side-nav">
-      <a href="#overview" class="active"><span class="ic">⌂</span> Mission</a>
-      <a href="#analyze"><span class="ic">＋</span> New Alert</a>
-      <a href="#risk"><span class="ic">◈</span> Decision</a>
-            <a href="#lab"><span class="ic">▣</span> Starter Case</a>
-            <a href="#notes"><span class="ic">⚙</span> Assumptions &amp; Limits</a>
+      <a data-view="overview" href="#overview" class="active"><span class="ic">⌂</span> Mission</a>
+      <a data-view="analyze" href="#analyze"><span class="ic">＋</span> New Alert</a>
+      <a data-view="risk" href="#risk"><span class="ic">◈</span> Decision</a>
+            <a data-view="lab" href="#lab"><span class="ic">▣</span> Starter Case</a>
+            <a data-view="notes" href="#notes"><span class="ic">⚙</span> Assumptions &amp; Limits</a>
     </nav>
     <div class="side-badge">● DEMO MODE<small>Local prototype · no live feed · works offline from one file</small></div>
   </aside>
@@ -255,27 +268,39 @@ body{background-image:
   <main class="main">
 
     <!-- ── Topbar / overview ─────────────────────────────────── -->
-    <header class="topbar" id="overview">
+    <section class="view active" id="overview">
+    <header class="topbar">
       <div>
         <h1>Close-approach watch</h1>
         <p>Meghna-Sat 1 · CDM-2026-884 — one console to enter the alert, weigh the risk, and pick the next move.</p>
       </div>
       <div class="top-actions">
         <span class="pill-alert">CDM-2026-884</span>
-        <a class="btn-primary" href="#analyze">＋ New alert</a>
+        <a class="btn-primary" data-view="analyze" href="#analyze">＋ New alert</a>
         <button type="button" class="btn-ghost" id="btn-top-reset" title="Restore CDM-2026-884 defaults">↺</button>
       </div>
     </header>
+    <div class="sec mission-panel">
+      <div class="sec-head"><h2>Tonight's alert</h2><span class="sec-tag">CDM-2026-884</span></div>
+      <div class="mission-grid">
+        <div><span class="mk">Protected satellite</span><b id="ms-sat">Meghna-Sat 1 (LEO 540 km)</b></div>
+        <div><span class="mk">Intruder object</span><b id="ms-intruder">Dead rocket fragment SL-16 DEB (~0.4 m)</b></div>
+        <div><span class="mk">Closest approach</span><b id="ms-tca">T+26 h to closest approach</b></div>
+        <div><span class="mk">Status</span><b>Demo console — values in New Alert, verdict in Decision.</b></div>
+      </div>
+      <div class="mission-steps">
+        <div class="mstep"><span class="n">1</span> <b>New Alert</b><br>Enter the CDM values (or load the official case).</div>
+        <div class="mstep"><span class="n">2</span> <b>Decision</b><br>Read the verdict, trace the logic, orbit the 3D encounter.</div>
+        <div class="mstep"><span class="n">3</span> <b>Starter Case</b><br>Practice the required CDM-2026-884 numbers.</div>
+      </div>
+      <button type="button" class="btn-primary" data-view="analyze">＋ Open New Alert</button>
+      <button type="button" class="btn-ghost" data-view="lab">Starter Case</button>
+    </div>
+  </section>
 
-    <section class="stat-row" aria-label="Session overview">
-      <div class="tile"><span class="tile-k">Risk now</span><span class="tile-v" id="stat-risk">—</span><span class="tile-s" id="stat-risk-note">Waiting for analysis</span></div>
-      <div class="tile"><span class="tile-k">Radar in</span><span class="tile-v" id="stat-radar">—</span><span class="tile-s">hours to fresh data</span></div>
-      <div class="tile"><span class="tile-k">Fuel left</span><span class="tile-v" id="stat-fuel">—</span><span class="tile-s">Conserve mission lifetime</span></div>
-      <div class="tile"><span class="tile-k">Pc odds</span><span class="tile-v" id="stat-pc">—</span><span class="tile-s" id="stat-pc-note">Threshold 1 in 10,000</span></div>
-    </section>
-
+    
     <!-- ── Analyze ───────────────────────────────────────────── -->
-    <section class="sec" id="analyze">
+    <section class="sec view" id="analyze">
       <div class="sec-head"><h2>New alert — enter the CDM values</h2><span class="sec-tag">CONSOLE</span></div>
       <div class="presets">
         <button type="button" class="chip active" data-scenario="common">CDM-2026-884 · official case</button>
@@ -356,7 +381,7 @@ body{background-image:
     </section>
 
     <!-- ── Risk assessment ───────────────────────────────────── -->
-    <section class="sec" id="risk">
+    <section class="sec view" id="risk">
       <div class="sec-head"><h2>Decision</h2><span class="sec-tag">VERDICT + TRACE + 3D</span></div>
       <div id="out-verdict"></div>
       <div id="out-logic"></div>
@@ -407,7 +432,7 @@ body{background-image:
 </section>
 
     <!-- ── Scenario Lab ──────────────────────────────────────── -->
-    <section class="sec" id="lab">
+    <section class="sec view" id="lab">
       <div class="sec-head"><h2>The required case (Starter Pack)</h2><span class="sec-tag">REQUIRED CASE · STARTER PACK</span></div>
       <p style="font-size:13px;color:#c2d4ef;line-height:1.6;margin:0 0 12px">Practice with the official sample case from the Secondary Starter Pack — <b>CDM-2026-884 · Meghna-Sat 1</b> vs dead rocket fragment SL-16 DEB, 26 hours to closest approach.</p>
       <div class="tbl-scroll"><table>
@@ -430,7 +455,7 @@ body{background-image:
     </section>
 
     <!-- ── Assumptions & limits ──────────────────────────────── -->
-    <section class="sec" id="notes">
+    <section class="sec view" id="notes">
       <div class="sec-head"><h2>Assumptions, limits &amp; about</h2><span class="sec-tag">EDUCATIONAL PROTOTYPE</span></div>
       <div id="out-notes"></div>
       <p style="font-size:12.5px;color:#7e97bd;line-height:1.7;margin:14px 0 0">Meghna-Sat 1 · CDM Decision-Support Tool — a decision-support demonstration for close-approach alerts. No live satellite catalog, TLE/OMM feed, SGP4 propagation, radar integration, backend storage, or maneuver-command capability is connected. Do not use this demo for real spacecraft operations.</p>
@@ -731,7 +756,7 @@ window.CDM_SCENARIOS = {
   }
 
   // ── Scenario presets → fill the form → analyze ─────────────────────
-  function loadScenario(name) {
+  function loadScenario(name, opts) {
     const s = SCEN[name] || SCEN.common;
     for (const id of OFFICIAL_FIELDS) $(id).value = s[id];
     $("speed").value = s.speed;
@@ -741,6 +766,7 @@ window.CDM_SCENARIOS = {
       chip.classList.toggle("active", chip.dataset.scenario === name);
     });
     analyze();
+    if (!opts || !opts.stay) showView("risk");
   }
 
   // ── Slider labels (visual-only controls) ───────────────────────────
@@ -752,6 +778,7 @@ window.CDM_SCENARIOS = {
   // ── analyze() — validate → decide (logic.js) → render cards ────────
   function analyze(opts) {
     updateClock();
+    updateMissionPanel();
     // STEP A · validate first — never decide on impossible numbers
     const errors = L.validate(rawValues());
     if (errors.length) {
@@ -769,8 +796,6 @@ window.CDM_SCENARIOS = {
       ["out-stats", "out-logic", "out-notes"].forEach(id => {
         $(id).innerHTML = fixMsg;
       });
-      const sr = $("stat-risk"); if (sr) sr.textContent = "—";
-      const srn = $("stat-risk-note"); if (srn) srn.textContent = "Fix inputs, then Analyze";
       return;   // stop: nothing else runs until inputs are fixed
     }
 
@@ -938,15 +963,14 @@ window.CDM_SCENARIOS = {
         escalate to Immediate Avoidance Burn before the upload deadline.
       </div>`;
 
-    // Overview tiles + session history (skipped during Flip Finder sweeps)
-    updateOverviewStats(r, v);
 
     // Push latest alert data to the Three.js 3D encounter scene
     pushSceneState(v, r);
 
     // Scroll the recommendation into view (suppressed during Flip Finder sweeps)
     if (!opts || opts.scroll !== false) {
-      $("out-verdict").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const ov = $("out-verdict");
+      if (ov && ov.offsetParent !== null) ov.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
 
@@ -1122,15 +1146,21 @@ window.CDM_SCENARIOS = {
     return flips;
   }
 
-  // ── Overview stat tiles (top row) ───────────────────────────────────
-  function updateOverviewStats(r, v) {
+  // ── Page switching (one view at a time) + Mission panel ──────────
+  function showView(name) {
+    document.querySelectorAll(".view").forEach(el => {
+      el.classList.toggle("active", el.id === name);
+    });
+    document.querySelectorAll(".side-nav a[data-view]").forEach(a => {
+      a.classList.toggle("active", a.dataset.view === name);
+    });
+    window.scrollTo({ top: 0 });
+  }
+  function updateMissionPanel() {
     const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-    set("stat-risk", r.level === "green" ? "Low" : r.level === "amber" ? "Elevated" : "High");
-    set("stat-risk-note", "Based on latest analysis");
-    set("stat-radar", "T+" + v.radar + " h");
-    set("stat-fuel", v.fuel + "%");
-    set("stat-pc", L.ratio(v.pc));
-    set("stat-pc-note", r.pcAbove ? "Above the 1 in 10,000 line" : "Below the 1 in 10,000 line");
+    set("ms-sat", $("sat").value || "—");
+    set("ms-intruder", $("intruder").value || "—");
+    set("ms-tca", "T+" + (Math.round(num("tca") * 10) / 10) + " h to closest approach");
   }
 
   // ── Bridge to the Three.js 3D encounter view (module script below) ─
@@ -1158,10 +1188,13 @@ window.CDM_SCENARIOS = {
   }
 
   // ── Wiring ─────────────────────────────────────────────────────────
-  $("btn-analyze").addEventListener("click", analyze);
+  $("btn-analyze").addEventListener("click", () => { analyze(); showView("risk"); });
   $("btn-reset").addEventListener("click", () => loadScenario("common"));
   const topReset = $("btn-top-reset");
   if (topReset) topReset.addEventListener("click", () => loadScenario("common"));
+  document.querySelectorAll("[data-view]").forEach(el => {
+    el.addEventListener("click", (e) => { e.preventDefault(); showView(el.dataset.view); });
+  });
   $("btn-flip-pc").addEventListener("click", () => { sweepPc(); });
   $("btn-flip-radar").addEventListener("click", () => { sweepRadar(); });
   document.querySelectorAll(".chip").forEach(chip => {
@@ -1173,6 +1206,7 @@ window.CDM_SCENARIOS = {
       document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       pushSceneState(null, null);
       updateClock();
+      updateMissionPanel();
     });
   });
   ["speed", "heading"].forEach(id => {
@@ -1183,10 +1217,10 @@ window.CDM_SCENARIOS = {
   });
 
   // Exposed for teammates/testing: window.CDMApp.loadScenario('burn') etc.
-  window.CDMApp = { analyze, loadScenario, sweepPc, sweepRadar, updateClock, updateOverviewStats };
+  window.CDMApp = { analyze, loadScenario, sweepPc, sweepRadar, updateClock, showView, updateMissionPanel };
 
   // ── Start: official common case on screen ──────────────────────────
-  loadScenario("common");
+  loadScenario("common", { stay: true });
 })();
 
 </script>
